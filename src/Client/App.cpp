@@ -156,6 +156,22 @@ void App::MyPixelShader(cpu_ps_io& io)
 }
 
 //Login
+bool App::ConfigSocket()
+{
+	std::string ip;
+	std::cout << "Set the Host IP : ";
+
+	std::getline(std::cin, ip);
+
+	if (mpSock->SetAddrIn(AF_INET, ip.c_str(), HOST_PORT) == false)
+	{
+		std::cerr << "Error Client SetAddrIn()";
+		return false;
+	}
+
+	return true;
+}
+
 void App::LoginState()
 {
 	if (mpSock != nullptr)
@@ -168,23 +184,14 @@ void App::LoginState()
 	mpSock = new UDPSocket();
 	LeaveCriticalSection(&mCS_SocketAccess);
 
-	if (mpSock->SetAddrIn(AF_INET, HOST_IP, HOST_PORT) == false)
-	{
-		std::cerr << "Error Client SetAddrIn()";
-		return;
-	}
-
-	sockaddr_in addr = mpSock->GetSockAddr();
 	DWORD time = 500;
 	int sizeTime = sizeof(int);
 	setsockopt(mpSock->GetSOCKET(), SOL_SOCKET, SO_RCVTIMEO, (char*)&time, sizeTime);
 
-	std::cout << "Welcome ! Please enter your username (31 char max) :\n";
-	TryLogin(addr);
+	TryLogin();
 
 	DWORD endTime = -1;
 	setsockopt(mpSock->GetSOCKET(), SOL_SOCKET, SO_RCVTIMEO, (char*)&time, endTime);
-
 
 	mpThreadGameplayMessages = new ThreadGameplayMessages;
 	mpThreadGameplayMessages->InitThread(false);
@@ -205,7 +212,7 @@ std::string App::GetInputName()
 
 	return name;
 }
-void App::TryLogin(sockaddr_in addr)
+void App::TryLogin()
 {
 	int tryCount = 0;
 	int tryAmount = 5;
@@ -217,6 +224,13 @@ void App::TryLogin(sockaddr_in addr)
 			tryCount = 0;
 			std::cerr << "Retry Login : \n";
 		}
+		else
+		{
+			std::cout << "Welcome ! Please enter your username (31 char max) :\n";
+		}
+
+		ConfigSocket();
+		sockaddr_in addr = mpSock->GetSockAddr();
 
 		std::string name = GetInputName();
 
@@ -461,7 +475,10 @@ void App::HandlePlayerGamePack(char* buffer)
 		pPlayer->GetEmitter()->pos = pPlayer->GetPosition();
 
 		if (mUsername == currentPlayerUsername)
+		{
+			myCurrentPos = { pos.x, pos.y, pos.z };
 			CameraFollow({ pos.x, pos.y, Z_ZOOM_OUT });
+		}
 	}
 
 	//Destroy Obsolete Players

@@ -30,9 +30,10 @@ public:
 	static void MyPixelShader(cpu_ps_io& io);
 
 	//Login
+	bool ConfigSocket();
 	void LoginState();
 	std::string GetInputName();
-	void TryLogin(sockaddr_in addr);
+	void TryLogin();
 
 	//Game Logic
 	void MainLoopState();
@@ -76,6 +77,7 @@ private:
 	std::unordered_map<std::string, Player*> mPlayers;
 	std::unordered_map<uint32_t, Ball*> mBalls;	
 
+	XMFLOAT3 myCurrentPos = { 0, 0, 0 };
 
 	//Fragmentation packs Testing
 	std::vector<BallGameFragmentPack> mBallFragments;

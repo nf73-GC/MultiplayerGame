@@ -70,6 +70,8 @@ public:
 	Manager() = default;
 	~Manager() { m_pInstance = nullptr; }
 
+	bool ConfigSocket();
+
 	//Get
 	static Manager* Get();
 	Client* GetClient(sockaddr_in addr);

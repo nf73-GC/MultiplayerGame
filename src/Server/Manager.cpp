@@ -29,6 +29,26 @@ void Manager::CalculateDeltaTime()
 	mDT = std::min(delta.count(), 0.05f);
 }
 
+bool Manager::ConfigSocket()
+{
+	std::cin.clear();
+
+	std::string ip = "";
+	std::cout << "Set the IP to Bind : ";
+	std::cin >> ip;
+
+	if (!mSock.BindTo(ip.c_str(), HOST_PORT))
+	{
+		std::cout << "Erreur Server Bind !\n\n";
+		return false;
+	}
+	else
+	{
+		std::cout << "Socket Connected !\n";
+		return true;
+	}
+}
+
 //Get
 Manager* Manager::Get()
 {
@@ -87,16 +107,16 @@ void Manager::Run()
 }
 void Manager::Init()
 {
+	bool begin = false;
+
+	while (begin == false)
+	{
+		begin = ConfigSocket();
+	}
+
 	InitializeCriticalSection(&mCS_Pack_ID);
 	InitializeCriticalSection(&mCS_clientAccess);
 	InitializeCriticalSection(&mCS_AddPacksToClientQueue);
-
-	if (!mSock.BindTo(HOST_IP, HOST_PORT))
-	{
-		std::cout << "Erreur Server Bind" << std::endl;
-		mIsOpen = false;
-		return;
-	}
 
 	mpThreadReceiveClients = new ThreadReceiveClients;
 	mpThreadReceiveClients->InitThread(false);
@@ -117,6 +137,7 @@ void Manager::Update()
 	if (mDisplayClientTimer.IsTimeOut())
 	{
 		mDisplayClientTimer.ResetTime();
+		DisplayClients();
 	}
 
 	//Ticks of Fixed DT
@@ -746,7 +767,6 @@ void Manager::UpdatePlayersReloadSpeed()
 void Manager::ManageEvent()
 {
 	int rdm = GenerateNumber();
-	std::cout << rdm << std::endl;
 
 	switch (rdm)
 	{
@@ -822,8 +842,6 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 			mDrunkMode = true;
 		}
 	}
-
-	std::cout << mCurrentEvent << std::endl;
 }
 int Manager::GenerateNumber()
 {

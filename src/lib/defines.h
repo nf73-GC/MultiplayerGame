@@ -41,7 +41,7 @@ constexpr int WINDOW_HEIGHT = 360; // 256 | 576
 
 #define MAX_BUFFER_SIZE 1024
 #define FIXED_DT 0.016f
-#define MAX_WAITING_TIME 4.f
+#define MAX_WAITING_TIME 3.f
 constexpr const char* HOST_IP = "127.0.0.1"; //"127.0.0.1" "10.10.137.56" "10.10.137.47"
 constexpr int HOST_PORT = 1888;
 
