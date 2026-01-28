@@ -43,7 +43,9 @@ public:
 	//Handle Packs
 	void HandlePacks();
 	void HandlePlayerGamePack(char* buffer);
-	void HandleBallGamePack(char* buffer);
+	void HandleBallGameFragmentPacks(char* buffer);
+	void HandleBallGamePack();
+
 	void HandleEventMessagePack(char* buffer);
 
 	//Send Packs
@@ -74,6 +76,10 @@ private:
 	std::unordered_map<std::string, Player*> mPlayers;
 	std::unordered_map<uint32_t, Ball*> mBalls;	
 
+
+	//Fragmentation packs Testing
+	std::vector<BallGameFragmentPack> mBallFragments;
+	std::vector<bool> mBallFragmentsReceived;
 public:
 	//Datas
 	bool mIsRunning = true;

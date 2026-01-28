@@ -128,6 +128,8 @@ void Manager::Update()
 		ApplyInputs();
 		UpdateGame();
 		HandleCollisions();
+
+		mTick++;
 		SendClientPacks();
 	}
 
@@ -481,7 +483,7 @@ void Manager::SendClientPacks()
 
 		for (char* buffer : ballsBuffers)
 		{
-			MANAGER->mSock.SendTo(buffer, sizeof(BallGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
+			MANAGER->mSock.SendTo(buffer, sizeof(BallGameFragmentPack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
 
 			delete buffer;
 		}
@@ -527,28 +529,32 @@ std::vector<char*> Manager::MakeBallDataPacks()
 	if (dataAmount <= 0)
 		return buffers;
 
-	int packToMake = (int)((float)dataAmount / (float)MAX_BALLS) + 1;
+	int fullPacks = dataAmount / MAX_BALLS;
+	int rest = dataAmount % MAX_BALLS;
 
-	for (size_t amount = 0; amount < packToMake; amount++)
+	EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+	uint16_t fullPackID = GetNewPackID();
+	LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+	for (size_t packIndex = 0; packIndex < fullPacks; packIndex++)
 	{
 		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
 		uint16_t id = GetNewPackID();
 		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
 
-		const int packSize = sizeof(BallGamePack);
-		BallGamePack bgp;
-		bgp.Set(id, PackType::SC_BALL_PACK, packSize);
+		const int packSize = sizeof(BallGameFragmentPack);
+		BallGameFragmentPack bgp;
+		bgp.Set(id, PackType::SC_BALLGAME_FRAGMENTS_PACK, packSize);
+		bgp.count = MAX_BALLS;
 
+		bgp.fragmentIndex = packIndex;
+		bgp.fragmentCount = fullPacks + 1;
+		bgp.serverTick = mTick;
+		bgp.fullPackID = fullPackID;
 
-		bgp.count = dataAmount;
-
-		const int amountToReach = (amount + 1) * MAX_BALLS;
-
-		int datIndex = 0;
-		for (size_t i = amount * MAX_BALLS; i < dataAmount /*TODO*/; i++)
+		for (int i = 0; i < MAX_BALLS; ++i)
 		{
-			bgp.ballData[datIndex] = MANAGER->mBallStates[i].dat;
-			datIndex++;
+			bgp.ballData[i] = MANAGER->mBallStates[packIndex * MAX_BALLS + i].dat;
 		}
 
 		char* buffer = new char[packSize];
@@ -556,7 +562,36 @@ std::vector<char*> Manager::MakeBallDataPacks()
 
 		buffers.push_back(buffer);
 	}
-	
+
+	if (rest > 0)
+	{
+		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+		uint16_t id = GetNewPackID();
+		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+		const int packSize = sizeof(BallGameFragmentPack);
+		BallGameFragmentPack bgp;
+		bgp.Set(id, PackType::SC_BALLGAME_FRAGMENTS_PACK, packSize);
+		bgp.count = rest;
+
+		bgp.fragmentIndex = fullPacks;
+		bgp.fragmentCount = fullPacks + 1;
+		bgp.serverTick = mTick;
+		bgp.fullPackID = fullPackID;
+
+		int startIndex = fullPacks * MAX_BALLS;
+		for (int i = 0; i < rest; ++i)
+		{
+			bgp.ballData[i] =
+				MANAGER->mBallStates[startIndex + i].dat;
+		}
+
+		char* buffer = new char[packSize];
+		memcpy(buffer, &bgp, packSize);
+
+		buffers.push_back(buffer);
+	}
+
 	return buffers;
 }
 char* Manager::MakePingPack()
@@ -693,11 +728,12 @@ void Manager::CreateBall(const XMFLOAT3& pos, int clientID, XMFLOAT3 dir, float 
 	BallDataToSend& b = ballState.dat;
 	b.pos = pos;
 	b.radius = mBallRadius;
+	b.lifeTime = mBallLifeTime;
 
 	static uint32_t newBallID = -1;
 	b.id = newBallID++;
 
-	ballState.lifeTime.Init(BALL_LIFETIME, true);
+	ballState.lifeTime.Init(mBallLifeTime, true);
 	mBallStates.push_back(ballState);
 }
 void Manager::UpdatePlayersReloadSpeed()

@@ -2,11 +2,13 @@
 #include "Ball.h"
 #include "../../../lib/cpulib/include/cpu-engine/cpu-engine.h"
 
-Ball::Ball(float radius, XMFLOAT3 color) : EntityWrapper()
+Ball::Ball(float radius, XMFLOAT3 color, float lifeTime) : EntityWrapper()
 {
 	SetTag(BALL);
 
 	mRadius = radius;
+
+	mLifeTime = lifeTime;
 
 	mMesh.CreateSphere(radius, 5, 5, color, color);
 	mMat.color = XMFLOAT3(1.f, 1.f, 1.f);
@@ -34,4 +36,10 @@ void Ball::Initialize()
 
 void Ball::Update(float dt)
 {
+	if (mLifeTime < 0)
+	{
+		mToDestroy = true;
+	}
+	else
+		mLifeTime -= dt;
 }

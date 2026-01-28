@@ -315,6 +315,7 @@ void App::HandleEntities()
 		}
 		else
 		{
+			it->second->Update(cpuTime.delta);
 			++it;
 		}
 	}
@@ -328,6 +329,7 @@ void App::HandleEntities()
 		}
 		else
 		{
+			it->second->Update(cpuTime.delta);
 			++it;
 		}
 	}
@@ -401,9 +403,8 @@ void App::HandlePacks()
 				HandlePlayerGamePack(buffer);
 			break;
 
-		case PackType::SC_BALL_PACK:
-			if (IsPackMoreRecent(pPack->id, &mLastPackIDSeen[(int)PackType::SC_BALL_PACK]))
-				HandleBallGamePack(buffer);
+		case PackType::SC_BALLGAME_FRAGMENTS_PACK:
+				HandleBallGameFragmentPacks(buffer);
 			break;
 
 		case PackType::SC_EVENT_MESSAGE_PACK:
@@ -470,40 +471,70 @@ void App::HandlePlayerGamePack(char* buffer)
 			player->mToDestroy = true;
 	}
 }
-void App::HandleBallGamePack(char* buffer)
+void App::HandleBallGameFragmentPacks(char* buffer)
 {
-	BallGamePack* bgp = reinterpret_cast<BallGamePack*>(buffer);
+	BallGameFragmentPack* bgpFrag = reinterpret_cast<BallGameFragmentPack*>(buffer);
 
-	if (bgp == nullptr)
+	if (bgpFrag == nullptr)
 		return;
 
+	if (mBallFragments.size() != bgpFrag->fragmentCount)
+	{
+		mBallFragments.resize(bgpFrag->fragmentCount);
+		mBallFragmentsReceived.resize(bgpFrag->fragmentCount, false);
+	}
+
+	mBallFragments[bgpFrag->fragmentIndex] = *bgpFrag;
+	mBallFragmentsReceived[bgpFrag->fragmentIndex] = true;
+
+	bool isFull = true;
+
+	for (bool received : mBallFragmentsReceived)
+	{
+		if (received == false)
+		{
+			isFull = false;
+			break;
+		}
+	}
+
+	if (isFull == false)
+		return;
+
+	HandleBallGamePack();
+}
+void App::HandleBallGamePack()
+{
 	std::unordered_set<uint32_t> receivedIDs;
 
-	for (size_t i = 0; i < bgp->count; i++)
+	for (BallGameFragmentPack& bgp : mBallFragments)
 	{
-		BallDataToSend dat = bgp->ballData[i];
-		Ball* pBall = nullptr;
-
-		XMFLOAT3 color = XMFLOAT3(1.f, 1.f, 0.f);
-		
-		receivedIDs.insert(dat.id);
-
-		auto it = mBalls.find(dat.id);
-
-		if (it != mBalls.end())
+		for (size_t i = 0; i < bgp.count; i++)
 		{
-			pBall = it->second;
-		}
+			BallDataToSend dat = bgp.ballData[i];
+			Ball* pBall = nullptr;
 
-		//Add New Balls
-		if (pBall == nullptr)
-		{
-			pBall = new Ball(dat.radius, color);
-			mBalls[dat.id] = pBall;
-		}
+			XMFLOAT3 color = XMFLOAT3(1.f, 1.f, 0.f);
 
-		pBall->SetPosition(dat.pos);
-		pBall->GetEmitter()->pos = pBall->GetPosition();
+			receivedIDs.insert(dat.id);
+
+			auto it = mBalls.find(dat.id);
+
+			if (it != mBalls.end())
+			{
+				pBall = it->second;
+			}
+
+			//Add New Balls
+			if (pBall == nullptr)
+			{
+				pBall = new Ball(dat.radius, color, dat.lifeTime);
+				mBalls[dat.id] = pBall;
+			}
+
+			pBall->SetPosition(dat.pos);
+			pBall->GetEmitter()->pos = pBall->GetPosition();
+		}
 	}
 
 	for (auto it = mBalls.begin(); it != mBalls.end(); ++it)

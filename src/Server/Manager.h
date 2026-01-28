@@ -15,6 +15,8 @@ class InputPack;
 class Manager
 {
 private:
+	uint32_t mTick = 0;
+
 	static Manager* m_pInstance;
 
 	//Delta
@@ -32,6 +34,7 @@ private:
 	float mPlayerSpeedMultiplier = PLAYER_SPEED_MULTIPLIER;
 	float mBallRadius = BALL_RADIUS;
 	float mBallSpeed = BALL_SPEED;
+	float mBallLifeTime = 10.f;
 	int mBallDamage = BALL_DAMAGE;
 	float mPlayerSpeed = PLAYER_SPEED;
 	float mPlayerReloadSpeed = PLAYER_RELOAD_SPEED;
