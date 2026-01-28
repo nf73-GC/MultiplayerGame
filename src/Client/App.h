@@ -41,6 +41,10 @@ public:
 	void CalculateMouseDirection();
 	void HandleEntities();
 
+	//UI
+	void DrawTexts();
+	void DrawMap();
+
 	//Handle Packs
 	void HandlePacks();
 	void HandlePlayerGamePack(char* buffer);
@@ -77,7 +81,9 @@ private:
 	std::unordered_map<std::string, Player*> mPlayers;
 	std::unordered_map<uint32_t, Ball*> mBalls;	
 
-	XMFLOAT3 myCurrentPos = { 0, 0, 0 };
+	//Minimap
+	XMFLOAT2 myCurrentPos = { 0, 0 };
+	int mMapPixelsScale = 60;
 
 	//Fragmentation packs Testing
 	std::vector<BallGameFragmentPack> mBallFragments;

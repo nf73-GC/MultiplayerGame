@@ -31,6 +31,7 @@ void Manager::CalculateDeltaTime()
 
 bool Manager::ConfigSocket()
 {
+#ifdef INPUT_IP
 	std::cin.clear();
 
 	std::string ip = "";
@@ -47,6 +48,18 @@ bool Manager::ConfigSocket()
 		std::cout << "Socket Connected !\n";
 		return true;
 	}
+#else
+	if (!mSock.BindTo(HOST_IP, HOST_PORT))
+	{
+		std::cout << "Erreur Server Bind !\n\n";
+		return false;
+	}
+	else
+	{
+		std::cout << "Socket Connected !\n";
+		return true;
+	}
+#endif
 }
 
 //Get

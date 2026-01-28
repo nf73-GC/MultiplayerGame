@@ -38,22 +38,22 @@ void App::OnStart()
 	}
 
 	mpFont_Score = new cpu_font();
-	mpFont_Score->Create(15, CPU_CYAN, "ok");
+	mpFont_Score->Create(14, CPU_CYAN, "ok");
 
 	mpFont_Score_1 = new cpu_font();
-	mpFont_Score_1->Create(15, CPU_GOLD, "ok");
+	mpFont_Score_1->Create(13, CPU_GOLD, "ok");
 
 	mpFont_Score_2 = new cpu_font();
-	mpFont_Score_2->Create(15, CPU_SILVER, "ok");
+	mpFont_Score_2->Create(13, CPU_SILVER, "ok");
 
 	mpFont_Score_3 = new cpu_font();
-	mpFont_Score_3->Create(15, CPU_BRONZE, "ok");
+	mpFont_Score_3->Create(13, CPU_BRONZE, "ok");
 
 	mpFont_Event = new cpu_font();
 	mpFont_Event->Create(15, CPU_WHITE, "ok");
 
 	mpFont_Kills = new cpu_font();
-	mpFont_Kills->Create(15, CPU_RED, "ok");
+	mpFont_Kills->Create(20, CPU_RED, "ok");
 
 	XMFLOAT3 color1 = { 0, 0, 0.1f };
 	XMFLOAT3 color2 = { 0.05f, 0, 0.1f };
@@ -97,58 +97,8 @@ void App::OnExit()
 }
 void App::OnRender(int pass)
 {
-	std::string event = "Event : " + mCurrentServerEvent;
-	CPU.GetDevice()->DrawText(mpFont_Event, event.c_str(), (float)WINDOW_WIDTH * 0.5f, 10.f, 1);
-
-	auto it = mPlayers.find(mUsername);
-	if (it == mPlayers.end())
-		return;
-
-	Player* me = it->second;
-
-	std::string text = "Kills : " + std::to_string(me->GetKillCount());
-
-	CPU.GetDevice()->DrawText(mpFont_Kills, text.c_str(), WINDOW_WIDTH - 100, 50);
-
-	struct Entry
-	{
-		std::string name;
-		uint16_t kills;
-	};
-
-	Entry first = { "NONE", 0 };
-	Entry second = { "NONE", 0 };
-	Entry third = { "NONE", 0 };
-
-	for (auto& [name, player] : mPlayers)
-	{
-		uint16_t k = player->GetKillCount();
-
-		if (k > first.kills)
-		{
-			third = second;
-			second = first;
-			first = { name, k };
-		}
-		else if (k > second.kills)
-		{
-			third = second;
-			second = { name, k };
-		}
-		else if (k > third.kills)
-		{
-			third = { name, k };
-		}
-	}
-
-	int x = 20;
-	int y = 60;
-	int line = 22;
-
-	CPU.GetDevice()->DrawText(mpFont_Score, "TOP 3 KILLS", x, y);
-	CPU.GetDevice()->DrawText(mpFont_Score_1, ("1. " + first.name + " : " + std::to_string(first.kills)).c_str(), x, y + line);
-	CPU.GetDevice()->DrawText(mpFont_Score_2, ("2. " + second.name + " : " + std::to_string(second.kills)).c_str(), x, y + 2 * line);
-	CPU.GetDevice()->DrawText(mpFont_Score_3, ("3. " + third.name + " : " + std::to_string(third.kills)).c_str(), x, y + 3 * line);
+	DrawTexts();
+	DrawMap();
 }
 void App::MyPixelShader(cpu_ps_io& io)
 {
@@ -158,6 +108,7 @@ void App::MyPixelShader(cpu_ps_io& io)
 //Login
 bool App::ConfigSocket()
 {
+#ifdef INPUT_IP
 	std::string ip;
 	std::cout << "Set the Host IP : ";
 
@@ -170,8 +121,16 @@ bool App::ConfigSocket()
 	}
 
 	return true;
+#else
+	if (mpSock->SetAddrIn(AF_INET, HOST_IP, HOST_PORT) == false)
+	{
+		std::cerr << "Error Client SetAddrIn()";
+		return false;
+	}
+	
+	return true;
+#endif
 }
-
 void App::LoginState()
 {
 	if (mpSock != nullptr)
@@ -388,6 +347,102 @@ void App::CalculateMouseDirection()
 	mDirection = v;
 }
 
+//UI
+void App::DrawTexts()
+{
+	auto pDevice = CPU.GetDevice();
+
+	std::string event = "Event : " + mCurrentServerEvent;
+	pDevice->DrawText(mpFont_Event, event.c_str(), (float)WINDOW_WIDTH * 0.5f, 10.f, 1);
+
+	auto it = mPlayers.find(mUsername);
+	if (it == mPlayers.end())
+		return;
+
+	Player* me = it->second;
+	std::string text = "Kills\n" + std::to_string(me->GetKillCount());
+
+	CPU.GetDevice()->DrawText(mpFont_Kills, text.c_str(), 60, 10, 1);
+
+	struct Entry
+	{
+		std::string name;
+		uint16_t kills;
+	};
+
+	Entry first = { "NONE", 0 };
+	Entry second = { "NONE", 0 };
+	Entry third = { "NONE", 0 };
+
+	for (auto& [name, player] : mPlayers)
+	{
+		uint16_t k = player->GetKillCount();
+
+		if (k > first.kills)
+		{
+			third = second;
+			second = first;
+			first = { name, k };
+		}
+		else if (k > second.kills)
+		{
+			third = second;
+			second = { name, k };
+		}
+		else if (k > third.kills)
+		{
+			third = { name, k };
+		}
+	}
+
+	int x = 20;
+	int y = 60;
+	int line = 22;
+
+	pDevice->DrawText(mpFont_Score, "TOP 3 KILLS", x, y);
+	pDevice->DrawText(mpFont_Score_1, ("1. " + first.name + " : " + std::to_string(first.kills)).c_str(), x, y + line);
+	pDevice->DrawText(mpFont_Score_2, ("2. " + second.name + " : " + std::to_string(second.kills)).c_str(), x, y + 2 * line);
+	pDevice->DrawText(mpFont_Score_3, ("3. " + third.name + " : " + std::to_string(third.kills)).c_str(), x, y + 3 * line);
+}
+void App::DrawMap()
+{
+	auto pDevice = CPU.GetDevice();
+
+	XMFLOAT3 mapColor(1, 1, 1);
+	XMFLOAT3 playerColor(1, 0, 0);
+
+	if (ARENA_SCALE.y == 0)
+		return;
+
+	float offset = 10;
+	float ratio = ARENA_SCALE.x / ARENA_SCALE.y;
+
+	XMFLOAT2 pos = {};
+	XMFLOAT2 dim = {};
+
+	if (ratio > 1)
+	{
+		pos = { (float)(WINDOW_WIDTH - mMapPixelsScale) - offset, offset };
+		dim = { (float)mMapPixelsScale, (float)(mMapPixelsScale / (float)ratio) };
+	}
+	else
+	{
+		pos = { (float)(WINDOW_WIDTH - (float)mMapPixelsScale * ratio - offset), offset};
+		dim = { (float)mMapPixelsScale * ratio, (float)mMapPixelsScale };
+	}
+
+	float nx = (myCurrentPos.x + ARENA_SCALE.x * 0.5f) / ARENA_SCALE.x;
+	float ny = (myCurrentPos.y + ARENA_SCALE.y * 0.5f) / ARENA_SCALE.y;
+
+	float minimapX = pos.x + nx * dim.x;
+	float minimapY = pos.y + (1- ny) * dim.y;
+
+	float playerSize = (float)mMapPixelsScale * 0.05f;
+
+	pDevice->DrawRectangle(pos.x, pos.y, dim.x, dim.y, mapColor);
+	pDevice->DrawRectangle(minimapX - playerSize * 0.5f, minimapY - playerSize * 0.5f, playerSize, playerSize, playerColor);
+}
+
 //Handle Packs
 void App::HandlePacks()
 {
@@ -476,7 +531,7 @@ void App::HandlePlayerGamePack(char* buffer)
 
 		if (mUsername == currentPlayerUsername)
 		{
-			myCurrentPos = { pos.x, pos.y, pos.z };
+			myCurrentPos = { pos.x, pos.y };
 			CameraFollow({ pos.x, pos.y, Z_ZOOM_OUT });
 		}
 	}

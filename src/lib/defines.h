@@ -39,6 +39,8 @@ struct WinSockHandler
 constexpr int WINDOW_WIDTH = 640; // 512 | 1024
 constexpr int WINDOW_HEIGHT = 360; // 256 | 576
 
+//#define INPUT_IP // if not defined, the Host IP will be used
+
 #define MAX_BUFFER_SIZE 1024
 #define FIXED_DT 0.016f
 #define MAX_WAITING_TIME 3.f
@@ -47,8 +49,6 @@ constexpr int HOST_PORT = 1888;
 
 // GAMEDATA CONSTANTS
 inline float Z_ZOOM_OUT = -20.f;
-
-constexpr XMFLOAT3 ARENA_SCALE = { 50, 50, 2 };
 
 constexpr int KILL_HP_REWARD = 10;
 
@@ -66,3 +66,4 @@ constexpr int BALL_DAMAGE = 10;
 
 constexpr float BUSH_RADIUS = 4.f;
 
+constexpr XMFLOAT3 ARENA_SCALE = { 100, 100, PLAYER_RADIUS * 2 };

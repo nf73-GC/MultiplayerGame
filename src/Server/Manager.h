@@ -54,7 +54,6 @@ public:
 	std::unordered_map<Client*, InputPack*> mInputsQueue;
 	std::vector<int> mRandomNumbers;
 
-
 	//CS
 	CRITICAL_SECTION mCS_clientAccess;
 	CRITICAL_SECTION mCS_Pack_ID;
