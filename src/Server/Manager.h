@@ -29,6 +29,7 @@ private:
 	Timer mEventTimer;
 	Timer mUpdateTimer;
 	Timer mDisplayClientTimer;
+	Timer mTime;
 
 	//Game Variables
 	float mPlayerSpeedMultiplier = PLAYER_SPEED_MULTIPLIER;
@@ -40,6 +41,7 @@ private:
 	float mPlayerReloadSpeed = PLAYER_RELOAD_SPEED;
 	int mPlayerMaxHp = PLAYER_MAX_HP;
 
+	bool mChaosMode = false;
 	float mPoisonMode;
 	bool mSpinningMode = false;
 	float mSpinningSpeed = 15.f;
@@ -89,6 +91,7 @@ public:
 	void Run();
 	void Update();
 	void UpdateGame();
+	void HandleChaosMode();
 	void ApplyInputs();
 	void ApplyCannonRot(XMFLOAT3& entityRot, XMFLOAT3 dir);
 	void ApplyMovement(XMFLOAT3& entityPos, uint8_t pInput, float speed);

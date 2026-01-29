@@ -148,6 +148,9 @@ void Manager::Init()
 	mEventTimer.Init(10.f, true);
 	mCurrentEvent = ServerEvent::NONE;
 	mIsEventActive = false;
+
+	mTime.Init(0.3);
+	mTime.Pause();
 }
 void Manager::Update()
 {
@@ -185,7 +188,8 @@ void Manager::Update()
 
 		if (mIsEventActive == false)
 		{
-			mEventTimer.SetTargetTime(10.f);
+			int randomTime = std::rand() % 15 + 15;
+			mEventTimer.SetTargetTime(randomTime);
 			ManageEvent();
 		}
 		else
@@ -281,6 +285,26 @@ void Manager::UpdateGame()
 		else
 			++it;
 	}
+	if (mChaosMode == true)
+	{
+		HandleChaosMode();
+	}
+	else
+	{
+		mTime.ResetTime();
+	}
+}
+void Manager::HandleChaosMode()
+{
+	mTime.Update(FIXED_DT);
+	if (mTime.IsTimeOut())
+	{
+		mTime.ResetTime();
+		for (auto& [name, client] : mAllClients)
+		{
+			client->playerState.dat.hp -= 1;
+		}
+	}
 }
 void Manager::ApplyInputs()
 {
@@ -336,12 +360,11 @@ void Manager::ApplyInputs()
 
 				if (mPoisonMode == true)
 					playerState.dat.hp -= 10;
-
-				if (playerState.dat.hp <= 0)
-				{
-					playerState.dat.isAlive = 0;
-				}
 			}
+		}
+		if (playerState.dat.hp <= 0)
+		{
+			playerState.dat.isAlive = 0;
 		}
 
 		delete pInput;
@@ -424,6 +447,10 @@ void Manager::HandleCollisions()
 				{
 					targetDatas.isAlive = false;
 
+					if (mChaosMode == true)
+					{
+						targetDatas.hp += 10;
+					}
 					for (auto& [name, killerClient] : mAllClients)
 					{
 						if (killerClient->id == itBall->ownerID)
@@ -450,7 +477,6 @@ void Manager::HandleCollisions()
 									killerHp = PLAYER_MAX_HP;
 								}
 							}
-					
 							break;
 						}
 					}
@@ -977,7 +1003,8 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (oldEvent == ServerEvent::CHAOS_MODE)
 		{
-			//mHealthMode = false;
+			mChaosMode = false;
+			mTime.Pause();
 		}
 		else if (oldEvent == ServerEvent::POISON_MODE)
 		{
@@ -1013,7 +1040,7 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		{
 			mDrunkMode = true;
 		}
-		else if (mCurrentEvent == ServerEvent::HEALTH_MODE)  
+		else if (mCurrentEvent == ServerEvent::HEALTH_MODE)
 		{
 			mHealthMode = true;
 		}
@@ -1033,7 +1060,8 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (mCurrentEvent == ServerEvent::CHAOS_MODE)
 		{
-
+			mChaosMode = true;
+			mTime.Resume();
 		}
 		else if (mCurrentEvent == ServerEvent::POISON_MODE)
 		{

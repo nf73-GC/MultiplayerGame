@@ -141,39 +141,6 @@ namespace Maths
 			spherePos.z = max.z - sphereRadius;
 	}
 
-	inline void LockSphereOutsideRectangle(XMFLOAT3& pos,float radius,const XMFLOAT3& center,const XMFLOAT3& half)
-	{
-		float minX = center.x - half.x;
-		float maxX = center.x + half.x;
-		float minY = center.y - half.y;
-		float maxY = center.y + half.y;
-
-		if (pos.x + radius < minX || pos.x - radius > maxX)
-			return;
-		if (pos.y + radius < minY || pos.y - radius > maxY)
-			return;
-
-		float Left = (pos.x + radius) - minX;
-		float Right = maxX - (pos.x - radius);
-		float Bottom = (pos.y + radius) - minY;
-		float Top = maxY - (pos.y - radius);
-
-		float min = Left;
-		char axis = 'L';
-
-		if (Right < min) { min = Right; axis = 'R'; }
-		if (Bottom < min) { min = Bottom; axis = 'B'; }
-		if (Top < min) { min = Top; axis = 'T'; }
-
-		switch (axis)
-		{
-		case 'L': pos.x = minX - radius; break;
-		case 'R': pos.x = maxX + radius; break;
-		case 'B': pos.y = minY - radius; break;
-		case 'T': pos.y = maxY + radius; break;
-		}
-	}
-
 	inline XMFLOAT3 GetWorldForwardFromYPR(const XMFLOAT3& localForward, const XMFLOAT3& YPR)
 	{
 		XMMATRIX rotation = XMMatrixRotationRollPitchYaw(YPR.x, YPR.y, YPR.z);
