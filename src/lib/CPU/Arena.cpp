@@ -44,13 +44,3 @@ void Arena::Wall_Down()
 {
 	CreateWall({ 0, -ARENA_SCALE.y * 0.5f, 0 }, ARENA_SCALE.x, true);
 }
-
-void Arena::Obstacle()
-{
-	CreateWall({0, ARENA_SCALE.y * 0.15, 0 }, ARENA_SCALE.x * 0.25f, true);
-	CreateWall({ 0, -ARENA_SCALE.y * 0.15, 0 }, ARENA_SCALE.x * 0.25f, true);
-	CreateWall({ ARENA_SCALE.x * 0.125, ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
-	CreateWall({ -ARENA_SCALE.x * 0.125, ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
-	CreateWall({ ARENA_SCALE.x * 0.125, -ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
-	CreateWall({ -ARENA_SCALE.x * 0.125, -ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
-}

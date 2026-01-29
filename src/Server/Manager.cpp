@@ -188,7 +188,7 @@ void Manager::Update()
 
 		if (mIsEventActive == false)
 		{
-			int randomTime = std::rand() % 15 + 15;
+			int randomTime = std::rand() % 15 + 10;
 			mEventTimer.SetTargetTime(randomTime);
 			ManageEvent();
 		}
@@ -446,9 +446,6 @@ void Manager::HandleCollisions()
 				{
 					if (killerClient->id == itBall->ownerID)
 					{
-						if (mOneShotMode == true)
-							break;
-
 						uint8_t& killerHp = killerClient->playerState.dat.hp;
 
 						if (targetHp <= 0)
@@ -463,6 +460,9 @@ void Manager::HandleCollisions()
 							}
 							else
 							{
+								if (mOneShotMode == true)
+									break;
+
 								killerHp += KILL_HP_REWARD;
 
 								if (killerHp > PLAYER_MAX_HP)
@@ -976,6 +976,7 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		else if (oldEvent == ServerEvent::SNIPER_MODE)
 		{
 			mBallRadius = BALL_RADIUS;
+			mPlayerSpeed = PLAYER_SPEED;
 			mPlayerSpeedMultiplier = PLAYER_SPEED_MULTIPLIER;
 		}
 		else if (oldEvent == ServerEvent::SPINNING_MODE)
@@ -1034,6 +1035,7 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		else if (mCurrentEvent == ServerEvent::SNIPER_MODE)
 		{
 			mBallRadius = BALL_RADIUS * 0.75f;
+			mPlayerSpeed = PLAYER_SPEED * 1.5f;
 			mPlayerSpeedMultiplier = 0;
 		}
 		else if (mCurrentEvent == ServerEvent::SPINNING_MODE)

@@ -9,7 +9,6 @@ class Arena
 {
 	XMFLOAT3 mPos = { 0, 0, 0 };
 	std::vector<Wall*>  mWalls;
-	std::vector<Bush*> mBushs;
 	cpu_mesh mMesh;
 	cpu_material mMat;
 	float thickness = PLAYER_RADIUS;
@@ -22,6 +21,5 @@ public:
 	void Wall_Right();
 	void Wall_Left();
 	void Wall_Down();
-	void Obstacle();
 };
 
