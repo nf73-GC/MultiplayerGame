@@ -67,7 +67,7 @@ void Manager::GetDefaultPlayerStateConfig(PlayerState& target)
 
 	float x = (-marginX * 0.5f) + std::generate_canonical< double, 128 >(rng) * marginX;
 	float y = (-marginY * 0.5f) + std::generate_canonical< double, 128 >(rng) * marginY;
-	target.dat.SetData(XMFLOAT3(x, y, 0), { 0, 0, 0 }, PLAYER_MAX_HP, true);
+	target.dat.SetData(XMFLOAT3(x, y, 0), { 0, 0, 0 }, mPlayerMaxHp, true);
 }
 
 //Main Loop
@@ -294,6 +294,10 @@ void Manager::ApplyInputs()
 				if (playerState.dat.hp <= 0)
 				{
 					playerState.dat.isAlive = 0;
+				}
+				if (mPoisonMode == true)
+				{
+					playerState.dat.hp -= 10;
 				}
 			}
 		}
@@ -722,6 +726,7 @@ void Manager::UpdatePlayersReloadSpeed()
 		client->playerState.reloadTimer.SetTargetTime(mPlayerReloadSpeed);
 	}
 }
+
 void Manager::ManageEvent()
 {
 	int rdm = GenerateNumber();
@@ -755,6 +760,9 @@ void Manager::ManageEvent()
 		break;
 	case 9:
 		mCurrentEvent = ServerEvent::CHAOS_MODE;
+		break;
+	case 10:
+		mCurrentEvent = ServerEvent::POISON_MODE;
 	}
 }
 void Manager::HandleCurrentEvent(std::string oldEvent)
@@ -796,11 +804,20 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (oldEvent == ServerEvent::ONE_SHOT_MODE)
 		{
-			mPlayerHp = PLAYER_MAX_HP;
+			mPlayerMaxHp = PLAYER_MAX_HP;
+			for (auto& [name, client] : mAllClients)
+			{
+				client->playerState.dat.hp = mPlayerMaxHp;
+			}
 		}
 		else if (oldEvent == ServerEvent::CHAOS_MODE)
 		{
 			//mHealthMode = false;
+		}
+		else if (oldEvent == ServerEvent::POISON_MODE)
+		{
+			mPoisonMode = false;
+			mBallDamage = BALL_DAMAGE;
 		}
 	}
 	else
@@ -840,11 +857,20 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (mCurrentEvent == ServerEvent::ONE_SHOT_MODE)
 		{
-			mPlayerHp = PLAYER_MAX_HP * 0.1f;
+			mPlayerMaxHp = 10;
+			for (auto& [name, client] : mAllClients)
+			{
+				client->playerState.dat.hp = mPlayerMaxHp;
+			}
 		}
 		else if (mCurrentEvent == ServerEvent::CHAOS_MODE)
 		{
 
+		}
+		else if (mCurrentEvent == ServerEvent::POISON_MODE)
+		{
+			mPoisonMode = true;
+			mBallDamage = BALL_DAMAGE * 2.f;
 		}
 	}
 
@@ -867,5 +893,5 @@ int Manager::GenerateNumber()
 	auto it = mRandomNumbers.begin() + rdm;
 	mRandomNumbers.erase(it);
 
-	return value;
+	return 8;
 }

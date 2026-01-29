@@ -42,7 +42,7 @@ constexpr int WINDOW_HEIGHT = 360; // 256 | 576
 #define MAX_BUFFER_SIZE 1024
 #define FIXED_DT 0.016f
 #define MAX_WAITING_TIME 4.f
-constexpr const char* HOST_IP = "10.10.137.56"; //"127.0.0.1" "10.10.137.56" "10.10.137.47"
+constexpr const char* HOST_IP = "10.10.137.45"; //"127.0.0.1" "10.10.137.56" "10.10.137.47"
 constexpr int HOST_PORT = 1888;
 
 // GAMEDATA CONSTANTS
@@ -50,7 +50,7 @@ inline float Z_ZOOM_OUT = -20.f;
 
 constexpr XMFLOAT3 ARENA_SCALE = { 50, 50, 2 };
 
-constexpr int KILL_HP_REWARD = 10;
+constexpr int KILL_HP_REWARD = 20;
 
 constexpr float PLAYER_RADIUS = 1.f;
 constexpr int PLAYER_MAX_HP = 100;
