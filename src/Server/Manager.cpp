@@ -161,7 +161,7 @@ void Manager::Update()
 	if (mDisplayClientTimer.IsTimeOut())
 	{
 		mDisplayClientTimer.ResetTime();
-		//DisplayClients();
+		DisplayClients();
 	}
 
 	//Ticks of Fixed DT
