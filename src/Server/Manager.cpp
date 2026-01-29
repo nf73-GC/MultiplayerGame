@@ -145,7 +145,7 @@ void Manager::Init()
 	mUpdateTimer.Init(FIXED_DT);
 	mDisplayClientTimer.Init(1.f);
 
-	mEventTimer.Init(10.f, true);
+	mEventTimer.Init(15.f, true);
 	mCurrentEvent = ServerEvent::NONE;
 	mIsEventActive = false;
 
@@ -194,7 +194,7 @@ void Manager::Update()
 		}
 		else
 		{
-			mEventTimer.SetTargetTime(15.f);
+			mEventTimer.SetTargetTime(10.f);
 			mCurrentEvent = ServerEvent::NONE;
 		}
 
@@ -348,7 +348,7 @@ void Manager::ApplyInputs()
 				if (mCurrentEvent == ServerEvent::SNIPER_MODE)
 				{
 					if (boost == 0)
-						speedBoost = 1.5f;
+						speedBoost = 2.f;
 
 					CreateBall(playerPos, client->id, forward, mBallSpeed * speedBoost);
 				}
@@ -359,13 +359,12 @@ void Manager::ApplyInputs()
 				}
 
 				if (mPoisonMode == true)
-					playerState.dat.hp -= 10;
+					playerState.dat.hp -= 5;
 			}
 		}
+
 		if (playerState.dat.hp <= 0)
-		{
 			playerState.dat.isAlive = 0;
-		}
 
 		delete pInput;
 	}
@@ -443,24 +442,18 @@ void Manager::HandleCollisions()
 				uint8_t& targetHp = targetDatas.hp;
 				targetHp = std::max(0, targetHp - mBallDamage);
 
-				if (targetHp <= 0)
+				for (auto& [name, killerClient] : mAllClients)
 				{
-					targetDatas.isAlive = false;
+					if (killerClient->id == itBall->ownerID)
+					{
+						if (mOneShotMode == true)
+							break;
 
-					if (mChaosMode == true)
-					{
-						targetDatas.hp += 10;
-					}
-					for (auto& [name, killerClient] : mAllClients)
-					{
-						if (killerClient->id == itBall->ownerID)
+						uint8_t& killerHp = killerClient->playerState.dat.hp;
+
+						if (targetHp <= 0)
 						{
 							killerClient->playerState.dat.killCount++;
-
-							if (mOneShotMode == true)
-								break;
-
-							uint8_t& killerHp = killerClient->playerState.dat.hp;
 
 							killerHp += KILL_HP_REWARD;
 
@@ -479,7 +472,19 @@ void Manager::HandleCollisions()
 							}
 							break;
 						}
+						else
+						{
+							if (mChaosMode)
+							{
+								killerHp += mBallDamage;
+							}
+						}
 					}
+				}
+
+				if (targetHp <= 0)
+				{
+					targetDatas.isAlive = false;
 				}
 
 				destroyBall = true;
@@ -977,6 +982,7 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		{
 			mSpinningMode = false;
 			mPlayerReloadSpeed = PLAYER_RELOAD_SPEED;
+			mBallLifeTime = BALL_LIFETIME;
 			UpdatePlayersReloadSpeed();
 		}
 		else if (oldEvent == ServerEvent::DRUNK_MODE)
@@ -1033,7 +1039,8 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		else if (mCurrentEvent == ServerEvent::SPINNING_MODE)
 		{
 			mSpinningMode = true;
-			mPlayerReloadSpeed = PLAYER_RELOAD_SPEED * 0.25f;
+			mPlayerReloadSpeed = PLAYER_RELOAD_SPEED * 0.15f;
+			mBallLifeTime = 1.5f;
 			UpdatePlayersReloadSpeed();
 		}
 		else if (mCurrentEvent == ServerEvent::DRUNK_MODE)
@@ -1046,8 +1053,8 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (mCurrentEvent == ServerEvent::SPEEDY_GONZALES_MODE)
 		{
-			mPlayerSpeed = PLAYER_SPEED * 4.f;
-			mBallSpeed = BALL_SPEED * 4.f;
+			mPlayerSpeed = PLAYER_SPEED * 3.f;
+			mBallSpeed = BALL_SPEED * 3.f;
 		}
 		else if (mCurrentEvent == ServerEvent::ONE_SHOT_MODE)
 		{
