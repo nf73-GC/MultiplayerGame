@@ -195,6 +195,13 @@ void Manager::UpdateGame()
 		//GAME LOGIC
 		XMFLOAT3& pos1 = playerState.dat.pos;
 		Maths::LockSphereInsideCube(pos1, PLAYER_RADIUS, { 0, 0, 0 }, ARENA_SCALE);
+		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS, { 0, ARENA_SCALE.y * 0.15f, 0 }, { ARENA_SCALE.x * 0.125f, OBSTACLE_THICKNESS * 0.5f, 0 });
+		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ 0, -ARENA_SCALE.y * 0.15f, 0 },{ ARENA_SCALE.x * 0.125f, OBSTACLE_THICKNESS * 0.5f, 0 });
+		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ ARENA_SCALE.x * 0.125f, ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
+		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ -ARENA_SCALE.x * 0.125f, ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
+		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ ARENA_SCALE.x * 0.125f, -ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
+		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ -ARENA_SCALE.x * 0.125f, -ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
+
 		playerState.reloadTimer.Update(FIXED_DT);
 
 		//Players Repulse
@@ -378,12 +385,21 @@ void Manager::HandleCollisions()
 						if (killerClient->playerState.dat.ownerID == itBall->ownerID)
 						{
 							killerClient->playerState.dat.killCount++;
-							killerClient->playerState.dat.hp += KILL_HP_REWARD;
 
-							if (killerClient->playerState.dat.hp > PLAYER_MAX_HP)
+							if (mHealthMode) 
 							{
 								killerClient->playerState.dat.hp = PLAYER_MAX_HP;
 							}
+							else
+							{
+								killerClient->playerState.dat.hp += KILL_HP_REWARD;
+
+								if (killerClient->playerState.dat.hp > PLAYER_MAX_HP)
+								{
+									killerClient->playerState.dat.hp = PLAYER_MAX_HP;
+								}
+							}
+
 							break;
 						}
 					}
@@ -728,6 +744,9 @@ void Manager::ManageEvent()
 		break;
 	case 5:
 		mCurrentEvent = ServerEvent::DRUNK_MODE;
+		break;
+	case 6:
+		mCurrentEvent = ServerEvent::HEALTH_MODE;
 	}
 }
 void Manager::HandleCurrentEvent(std::string oldEvent)
@@ -758,6 +777,10 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		{
 			mDrunkMode = false;
 		}
+		else if (oldEvent == ServerEvent::HEALTH_MODE)
+		{
+			mHealthMode = false;
+		}
 	}
 	else
 	{
@@ -784,6 +807,10 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		else if (mCurrentEvent == ServerEvent::DRUNK_MODE)
 		{
 			mDrunkMode = true;
+		}
+		else if (mCurrentEvent == ServerEvent::HEALTH_MODE)  
+		{
+			mHealthMode = true;
 		}
 	}
 

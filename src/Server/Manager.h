@@ -39,6 +39,7 @@ private:
 	bool mSpinningMode = false;
 	float mSpinningSpeed = 10.f;
 	bool mDrunkMode = false;
+	bool mHealthMode = false;
 public:
 	bool mIsOpen = true;
 	UDPSocket mSock;

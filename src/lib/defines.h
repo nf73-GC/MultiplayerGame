@@ -42,7 +42,7 @@ constexpr int WINDOW_HEIGHT = 360; // 256 | 576
 #define MAX_BUFFER_SIZE 1024
 #define FIXED_DT 0.016f
 #define MAX_WAITING_TIME 4.f
-constexpr const char* HOST_IP = "10.10.137.47"; //"127.0.0.1" "10.10.137.56" "10.10.137.47"
+constexpr const char* HOST_IP = "127.0.0.1"; //"127.0.0.1" "10.10.137.56" "10.10.137.47"
 constexpr int HOST_PORT = 1888;
 
 // GAMEDATA CONSTANTS
@@ -58,6 +58,7 @@ constexpr float PLAYER_SPEED = 7.5f;
 constexpr float PLAYER_RELOAD_SPEED = 0.05f;
 constexpr float PLAYER_SPEED_MULTIPLIER = 2.f;
 constexpr float PLAYER_RESPAWN_TIME = 3.f;
+constexpr float OBSTACLE_THICKNESS = ARENA_SCALE.y * 0.02f;
 
 constexpr float BALL_SPEED = 25.f;
 constexpr float BALL_RADIUS = 0.25f;
