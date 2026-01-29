@@ -127,7 +127,7 @@ bool App::ConfigSocket()
 		std::cerr << "Error Client SetAddrIn()";
 		return false;
 	}
-	
+
 	return true;
 #endif
 }
@@ -410,6 +410,7 @@ void App::DrawMap()
 	auto pDevice = CPU.GetDevice();
 
 	XMFLOAT3 mapColor(1, 1, 1);
+
 	XMFLOAT3 playerColor(0, 1, 0);
 	XMFLOAT3 otherColor(1, 0, 0);
 
@@ -429,35 +430,28 @@ void App::DrawMap()
 	}
 	else
 	{
-		pos = { (float)(WINDOW_WIDTH - (float)mMapPixelsScale * ratio - offset), offset};
+		pos = { (float)(WINDOW_WIDTH - (float)mMapPixelsScale * ratio - offset), offset };
 		dim = { (float)mMapPixelsScale * ratio, (float)mMapPixelsScale };
 	}
 
 	pDevice->DrawRectangle(pos.x, pos.y, dim.x, dim.y, mapColor);
 
-	for (XMFLOAT2& pos : otherPos)
+	for (auto [name, pPos] : mPlayersPos)
 	{
-		float nx = (myCurrentPos.x + ARENA_SCALE.x * 0.5f) / ARENA_SCALE.x;
-		float ny = (myCurrentPos.y + ARENA_SCALE.y * 0.5f) / ARENA_SCALE.y;
+		float nx = (pPos.x + ARENA_SCALE.x * 0.5f) / ARENA_SCALE.x;
+		float ny = (pPos.y + ARENA_SCALE.y * 0.5f) / ARENA_SCALE.y;
 
 		float minimapX = pos.x + nx * dim.x;
 		float minimapY = pos.y + (1 - ny) * dim.y;
 
-		float otherSize = (float)mMapPixelsScale * 0.05f;
+		float size = (float)mMapPixelsScale * 0.035f;
+		float playerSize = (float)mMapPixelsScale * 0.05f;
 
-		pDevice->DrawRectangle(minimapX - otherSize * 0.5f, minimapY - otherSize * 0.5f, otherSize, otherSize, otherColor);
+		if(name == mUsername)
+			pDevice->DrawRectangle(minimapX - playerSize * 0.5f, minimapY - playerSize * 0.5f, playerSize, playerSize, playerColor);
+		else
+			pDevice->DrawRectangle(minimapX - size * 0.5f, minimapY - size * 0.5f, size, size, otherColor);
 	}
-
-	otherPos.clear();
-
-	float nx = (myCurrentPos.x + ARENA_SCALE.x * 0.5f) / ARENA_SCALE.x;
-	float ny = (myCurrentPos.y + ARENA_SCALE.y * 0.5f) / ARENA_SCALE.y;
-	float minimapX = pos.x + nx * dim.x;
-	float minimapY = pos.y + (1 - ny) * dim.y;
-
-	float playerSize = (float)mMapPixelsScale * 0.05f;
-
-	pDevice->DrawRectangle(minimapX - playerSize * 0.5f, minimapY - playerSize * 0.5f, playerSize, playerSize, playerColor);
 }
 
 //Handle Packs
@@ -490,7 +484,7 @@ void App::HandlePacks()
 			break;
 
 		case PackType::SC_BALLGAME_FRAGMENTS_PACK:
-				HandleBallGameFragmentPacks(buffer);
+			HandleBallGameFragmentPacks(buffer);
 			break;
 
 		case PackType::SC_EVENT_MESSAGE_PACK:
@@ -561,6 +555,14 @@ void App::HandlePlayerGamePack()
 				mPlayers[currentPlayerUsername] = pPlayer;
 			}
 
+			//Map update
+			mPlayersPos[currentPlayerUsername] = { pos.x, pos.y };
+
+			if (dat.isAlive == false)
+			{
+				mPlayersPos.erase(currentPlayerUsername);
+			}
+
 			//Datas
 			pPlayer->SetPosition(pos);
 			pPlayer->SetHP(dat.hp);
@@ -581,10 +583,6 @@ void App::HandlePlayerGamePack()
 				myCurrentPos = { pos.x, pos.y };
 				CameraFollow({ pos.x, pos.y, Z_ZOOM_OUT });
 			}
-			else
-			{
-				otherPos.push_back({ pos.x, pos.y });
-			}
 		}
 	}
 
@@ -592,7 +590,11 @@ void App::HandlePlayerGamePack()
 	for (auto& [name, player] : mPlayers)
 	{
 		if (receivedUsernames.find(name) == receivedUsernames.end())
+		{
 			player->mToDestroy = true;
+			
+			mPlayersPos.erase(name);
+		}
 	}
 }
 void App::HandleBallGameFragmentPacks(char* buffer)

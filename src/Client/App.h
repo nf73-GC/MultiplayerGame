@@ -80,11 +80,11 @@ private:
 	//Game Datas to display
 	std::string mCurrentServerEvent;
 	std::unordered_map<std::string, Player*> mPlayers;
+	std::unordered_map<std::string, XMFLOAT2> mPlayersPos;
 	std::unordered_map<uint32_t, Ball*> mBalls;	
 
 	//Minimap
 	XMFLOAT2 myCurrentPos = { 0, 0 };
-	std::vector<XMFLOAT2> otherPos;
 	int mMapPixelsScale = 60;
 
 	//Fragmentation packs Testing
