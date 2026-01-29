@@ -20,7 +20,7 @@ struct BallState
 	float speed;
 
 	Timer lifeTime;
-	uint32_t ownerID;
+	uint8_t ownerID;
 };
 
 struct BallGameFragmentPack : Pack

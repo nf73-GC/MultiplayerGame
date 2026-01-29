@@ -13,6 +13,16 @@ Arena::Arena()
 	CreateBush(PLAYER_RADIUS * 2.f);
 }
 
+Arena::~Arena()
+{
+	for (Wall* w : mWalls)
+	{
+		delete w;
+	}
+
+	mWalls.clear();
+}
+
 void Arena::CreateWall(XMFLOAT3 offset, float length, bool horizontal)
 {
 	Wall* pWall = new Wall(length, horizontal);

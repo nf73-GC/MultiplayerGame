@@ -117,6 +117,10 @@ void Manager::Run()
 	DeleteCriticalSection(&mCS_clientAccess);
 	DeleteCriticalSection(&mCS_Pack_ID);
 	DeleteCriticalSection(&mCS_AddPacksToClientQueue);
+
+	DeleteCriticalSection(&mCS_clientToAddAccess);
+	DeleteCriticalSection(&mCS_clientToEditAccess);
+	DeleteCriticalSection(&mCS_clientToRemoveAccess);
 }
 void Manager::Init()
 {
@@ -130,6 +134,10 @@ void Manager::Init()
 	InitializeCriticalSection(&mCS_Pack_ID);
 	InitializeCriticalSection(&mCS_clientAccess);
 	InitializeCriticalSection(&mCS_AddPacksToClientQueue);
+
+	InitializeCriticalSection(&mCS_clientToAddAccess);
+	InitializeCriticalSection(&mCS_clientToEditAccess);
+	InitializeCriticalSection(&mCS_clientToRemoveAccess);
 
 	mpThreadReceiveClients = new ThreadReceiveClients;
 	mpThreadReceiveClients->InitThread(false);
@@ -392,9 +400,9 @@ void Manager::HandleCollisions()
 			}
 
 			XMFLOAT3& pos1 = pClient->playerState.dat.pos;
-			PlayerDataToSend& playerDataToSend = pClient->playerState.dat;
+			PlayerDataToSend& targetDatas = pClient->playerState.dat;
 
-			if (itBall->ownerID == playerDataToSend.ownerID)
+			if (itBall->ownerID == pClient->id)
 				continue;
 
 			//BALL COLLISIONS
@@ -403,23 +411,26 @@ void Manager::HandleCollisions()
 				destroyBall = true;
 				itBall = mBallStates.erase(itBall);
 
-				playerDataToSend.hp = std::max(0, playerDataToSend.hp - mBallDamage);
+				uint8_t& targetHp = targetDatas.hp;
+				targetHp = std::max(0, targetHp - mBallDamage);
 
-				if (playerDataToSend.hp <= 0)
+				if (targetHp <= 0)
 				{
-					playerDataToSend.isAlive = false;
+					targetDatas.isAlive = false;
 
 					for (auto& [name, killerClient] : mAllClients)
 					{
-						if (killerClient->playerState.dat.ownerID == itBall->ownerID)
+						if (killerClient->id == itBall->ownerID)
 						{
 							killerClient->playerState.dat.killCount++;
-							killerClient->playerState.dat.hp += KILL_HP_REWARD;
 
-							if (killerClient->playerState.dat.hp > PLAYER_MAX_HP)
-							{
-								killerClient->playerState.dat.hp = PLAYER_MAX_HP;
-							}
+							uint8_t& killerHp = killerClient->playerState.dat.hp;
+
+							killerHp += KILL_HP_REWARD;
+
+							if (killerHp > PLAYER_MAX_HP)
+								killerHp = PLAYER_MAX_HP;
+	
 							break;
 						}
 					}
@@ -500,7 +511,7 @@ void Manager::SendClientPacks()
 		return;
 
 	char* pingBuffer = MakePingPack();
-	char* playersBuffer = MakePlayerDataPack();
+	std::vector<char*> playersBuffers = MakePlayerDataPack();
 	std::vector<char*> ballsBuffers = MakeBallDataPacks();
 	char* eventBuffer = MakeEventMessagePack();
 
@@ -512,8 +523,14 @@ void Manager::SendClientPacks()
 			continue;
 
 		MANAGER->mSock.SendTo(pingBuffer, sizeof(PingPack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
-		MANAGER->mSock.SendTo(playersBuffer, sizeof(PlayerGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
 		MANAGER->mSock.SendTo(eventBuffer, sizeof(MessagePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
+
+		for (char* buffer : playersBuffers)
+		{
+			MANAGER->mSock.SendTo(buffer, sizeof(PlayerGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
+
+			delete buffer;
+		}
 
 		for (char* buffer : ballsBuffers)
 		{
@@ -524,35 +541,89 @@ void Manager::SendClientPacks()
 	}
 
 	delete pingBuffer;
-	delete playersBuffer;
+	delete eventBuffer;
 }
-char* Manager::MakePlayerDataPack()
+std::vector<char*> Manager::MakePlayerDataPack()
 {
-	EnterCriticalSection(&MANAGER->mCS_Pack_ID);
-	uint16_t id = GetNewPackID();
-	LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
-	const int packSize = sizeof(PlayerGamePack);
-	PlayerGamePack pgp;
-	pgp.Set(id, PackType::SC_PLAYERGAME_PACK, packSize);
-
 	EnterCriticalSection(&MANAGER->mCS_clientAccess);
 	auto& localClients = MANAGER->mAllClients;
 	LeaveCriticalSection(&MANAGER->mCS_clientAccess);
-
-	int dataAmount = localClients.size();
-	pgp.count = dataAmount;
-	size_t index = 0;
-
+	std::vector<Client*> clients = {};
 	for (auto& [name, client] : localClients)
 	{
-		pgp.playerData[index] = client->playerState.dat;
-		index++;
+		clients.push_back(client);
 	}
 
-	char* buffer = new char[packSize];
-	memcpy(buffer, &pgp, packSize);
+	std::vector<char*> buffers = {};
 
-	return buffer;
+	int dataAmount = localClients.size();
+	if (dataAmount <= 0)
+		return buffers;
+
+	int fullPacks = dataAmount / MAX_PLAYERS;
+	int rest = dataAmount % MAX_PLAYERS;
+
+	EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+	uint16_t fullPackID = GetNewPackID();
+	LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+	for (size_t packIndex = 0; packIndex < fullPacks; packIndex++)
+	{
+		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+		uint16_t id = GetNewPackID();
+		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+		const int packSize = sizeof(PlayerGamePack);
+		PlayerGamePack pgp;
+		pgp.Set(id, PackType::SC_PLAYERGAME_FRAGMENT_PACK, packSize);
+
+		pgp.count = MAX_PLAYERS;
+		pgp.fragmentIndex = packIndex;
+		pgp.fragmentCount = fullPacks + (rest > 0 ? 1 : 0);;
+		pgp.serverTick = mTick;
+		pgp.fullPackID = fullPackID;
+
+		size_t index = 0;
+
+		for (int i = 0; i < MAX_PLAYERS; ++i)
+		{
+			pgp.playerData[i] = clients[packIndex * MAX_PLAYERS + i]->playerState.dat;
+		}
+
+		char* buffer = new char[packSize];
+		memcpy(buffer, &pgp, packSize);
+
+		buffers.push_back(buffer);
+	}
+
+	if (rest > 0)
+	{
+		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+		uint16_t id = GetNewPackID();
+		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+		const int packSize = sizeof(PlayerGamePack);
+		PlayerGamePack pgp;
+		pgp.Set(id, PackType::SC_PLAYERGAME_FRAGMENT_PACK, packSize);
+
+		pgp.count = rest;
+		pgp.fragmentIndex = fullPacks;
+		pgp.fragmentCount = fullPacks + 1;
+		pgp.serverTick = mTick;
+		pgp.fullPackID = fullPackID;
+
+		int startIndex = fullPacks * MAX_PLAYERS;
+		for (int i = 0; i < rest; ++i)
+		{
+			pgp.playerData[i] = clients[startIndex + i]->playerState.dat;
+		}
+
+		char* buffer = new char[packSize];
+		memcpy(buffer, &pgp, packSize);
+
+		buffers.push_back(buffer);
+	}
+
+	return buffers;
 }
 std::vector<char*> Manager::MakeBallDataPacks()
 {
@@ -582,7 +653,7 @@ std::vector<char*> Manager::MakeBallDataPacks()
 		bgp.count = MAX_BALLS;
 
 		bgp.fragmentIndex = packIndex;
-		bgp.fragmentCount = fullPacks + 1;
+		bgp.fragmentCount = fullPacks + (rest > 0 ? 1 : 0);
 		bgp.serverTick = mTick;
 		bgp.fullPackID = fullPackID;
 
@@ -661,10 +732,15 @@ char* Manager::MakeEventMessagePack()
 //Client Handler
 void Manager::AddNewClients()
 {
-	while (mClientsToAdd.empty() == false)
+	EnterCriticalSection(&mCS_clientToAddAccess);
+	auto localClientsToAdd = mClientsToAdd;
+	mClientsToAdd = {};
+	LeaveCriticalSection(&mCS_clientToAddAccess);
+
+	while (localClientsToAdd.empty() == false)
 	{
-		Client* pClient = mClientsToAdd.front();
-		mClientsToAdd.pop();
+		Client* pClient = localClientsToAdd.front();
+		localClientsToAdd.pop();
 
 		if (pClient == nullptr)
 			continue;
@@ -680,7 +756,6 @@ void Manager::AddNewClients()
 			GetDefaultPlayerStateConfig(playerState);
 
 			playerState.dat.SetUsername(name);
-			playerState.dat.ownerID = pClient->id;
 			playerState.reloadTimer.Init(mPlayerReloadSpeed, true);
 			playerState.respawnTime.Init(PLAYER_RESPAWN_TIME, true, true);
 			playerState.dat.killCount = 0;
@@ -688,31 +763,41 @@ void Manager::AddNewClients()
 			pClient->playerState = playerState;
 		}
 	}
-
 }
 void Manager::EditClients()
 {
-	while (mClientsToEdit.empty() == false)
-	{
-		Client* pClient = mClientsToEdit.front().first;
-		sockaddr_in newAddr = mClientsToEdit.front().second;
+	EnterCriticalSection(&mCS_clientToEditAccess);
+	auto localClientsToEdit = mClientsToEdit;
+	mClientsToEdit = {};
+	LeaveCriticalSection(&mCS_clientToEditAccess);
 
-		mClientsToEdit.pop();
+	while (localClientsToEdit.empty() == false)
+	{
+		Client* pClient = localClientsToEdit.front().first;
+		sockaddr_in newAddr = localClientsToEdit.front().second;
+
+		localClientsToEdit.pop();
 
 		auto it = mAllClients.find(pClient->name);
 
 		if (it != mAllClients.end())
 		{
+			it->second->isAFK = false;
 			it->second->addr = newAddr;
 		}
 	}
 }
 void Manager::RemoveClients()
 {
-	while (mClientsToRemove.empty() == false)
+	EnterCriticalSection(&mCS_clientToRemoveAccess);
+	auto localClientsToRemove = mClientsToRemove;
+	mClientsToRemove = {};
+	LeaveCriticalSection(&mCS_clientToRemoveAccess);
+
+	while (localClientsToRemove.empty() == false)
 	{
-		Client* pClient = mClientsToRemove.front();
-		mClientsToRemove.pop();
+		Client* pClient = localClientsToRemove.front();
+		localClientsToRemove.pop();
 
 		if (pClient == nullptr)
 			continue;

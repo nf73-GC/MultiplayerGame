@@ -185,7 +185,7 @@ void App::TryLogin()
 		}
 		else
 		{
-			std::cout << "Welcome ! Please enter your username (31 char max) :\n";
+			std::cout << "Welcome ! Please enter your username (max " << USERNAME_MAX_SIZE << " chars) : \n";
 		}
 
 		ConfigSocket();
@@ -467,9 +467,9 @@ void App::HandlePacks()
 			mSendPong = true;
 			break;
 
-		case PackType::SC_PLAYERGAME_PACK:
-			if (IsPackMoreRecent(pPack->id, &mLastPackIDSeen[(int)PackType::SC_PLAYERGAME_PACK]))
-				HandlePlayerGamePack(buffer);
+		case PackType::SC_PLAYERGAME_FRAGMENT_PACK:
+			if (IsPackMoreRecent(pPack->id, &mLastPackIDSeen[(int)PackType::SC_PLAYERGAME_FRAGMENT_PACK]))
+				HandlePlayerGameFragmentPacks(buffer);
 			break;
 
 		case PackType::SC_BALLGAME_FRAGMENTS_PACK:
@@ -485,54 +485,85 @@ void App::HandlePacks()
 		delete buffer;
 	}
 }
-void App::HandlePlayerGamePack(char* buffer)
+void App::HandlePlayerGameFragmentPacks(char* buffer)
 {
-	PlayerGamePack* pgp = reinterpret_cast<PlayerGamePack*>(buffer);
+	PlayerGamePack* pgpFrag = reinterpret_cast<PlayerGamePack*>(buffer);
 
-	if (pgp == nullptr)
+	if (pgpFrag == nullptr)
 		return;
 
-	std::unordered_set<std::string> receivedUsernames;
-	for (size_t i = 0; i < pgp->count; i++)
+	if (mPlayerFragments.size() != pgpFrag->fragmentCount)
 	{
-		PlayerDataToSend dat = pgp->playerData[i];
-		std::string currentPlayerUsername = std::string(dat.username);
-		receivedUsernames.insert(currentPlayerUsername);
+		mPlayerFragments.resize(pgpFrag->fragmentCount);
+		mPlayerFragmentsReceived.resize(pgpFrag->fragmentCount, false);
+	}
 
-		auto it = mPlayers.find(currentPlayerUsername);
+	mPlayerFragments[pgpFrag->fragmentIndex] = *pgpFrag;
+	mPlayerFragmentsReceived[pgpFrag->fragmentIndex] = true;
 
-		XMFLOAT3 pos = dat.pos;
-		XMFLOAT3 color = (mUsername == currentPlayerUsername) ? XMFLOAT3(0, 0, 1.f) : XMFLOAT3(1.f, 0, 0);
+	bool isFull = true;
 
-		Player* pPlayer = nullptr;
-
-		if (it != mPlayers.end())
-			pPlayer = it->second;
-		else
+	for (bool received : mPlayerFragmentsReceived)
+	{
+		if (received == false)
 		{
-			pPlayer = new Player(PLAYER_RADIUS, color);
-			mPlayers[currentPlayerUsername] = pPlayer;
+			isFull = false;
+			break;
 		}
+	}
 
-		//Datas
-		pPlayer->SetPosition(pos);
-		pPlayer->SetHP(dat.hp);
-		pPlayer->SetRotation(dat.rot);
+	if (isFull == false)
+		return;
 
-		//UI
-		pPlayer->UpdateHealthBar();
-		pPlayer->ToggleVisibilty(dat.isAlive);
-		pPlayer->ToggleBarVisibilty(dat.isAlive);
-		pPlayer->SetKillCount(dat.killCount);
+	HandlePlayerGamePack();
+}
+void App::HandlePlayerGamePack()
+{
+	std::unordered_set<std::string> receivedUsernames;
 
-		//Particles
-		pPlayer->SetEmitterState(dat.isAlive);
-		pPlayer->GetEmitter()->pos = pPlayer->GetPosition();
-
-		if (mUsername == currentPlayerUsername)
+	for (PlayerGamePack& pgp : mPlayerFragments)
+	{
+		for (size_t i = 0; i < pgp.count; i++)
 		{
-			myCurrentPos = { pos.x, pos.y };
-			CameraFollow({ pos.x, pos.y, Z_ZOOM_OUT });
+			PlayerDataToSend dat = pgp.playerData[i];
+			std::string currentPlayerUsername = std::string(dat.username);
+			receivedUsernames.insert(currentPlayerUsername);
+
+			auto it = mPlayers.find(currentPlayerUsername);
+
+			XMFLOAT3 pos = dat.pos;
+			XMFLOAT3 color = (mUsername == currentPlayerUsername) ? XMFLOAT3(0, 0, 1.f) : XMFLOAT3(1.f, 0, 0);
+
+			Player* pPlayer = nullptr;
+
+			if (it != mPlayers.end())
+				pPlayer = it->second;
+			else
+			{
+				pPlayer = new Player(PLAYER_RADIUS, color);
+				mPlayers[currentPlayerUsername] = pPlayer;
+			}
+
+			//Datas
+			pPlayer->SetPosition(pos);
+			pPlayer->SetHP(dat.hp);
+			pPlayer->SetRotation(dat.rot);
+
+			//UI
+			pPlayer->UpdateHealthBar();
+			pPlayer->ToggleVisibilty(dat.isAlive);
+			pPlayer->ToggleBarVisibilty(dat.isAlive);
+			pPlayer->SetKillCount(dat.killCount);
+
+			//Particles
+			pPlayer->SetEmitterState(dat.isAlive);
+			pPlayer->GetEmitter()->pos = pPlayer->GetPosition();
+
+			if (mUsername == currentPlayerUsername)
+			{
+				myCurrentPos = { pos.x, pos.y };
+				CameraFollow({ pos.x, pos.y, Z_ZOOM_OUT });
+			}
 		}
 	}
 

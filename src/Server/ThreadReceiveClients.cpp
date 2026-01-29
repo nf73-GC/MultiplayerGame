@@ -57,12 +57,9 @@ int ThreadReceiveClients::HandleClient(sockaddr_in from, LoginAskPack p)
 		{
 			finalState = STEAL_AN_AFK_SESSION;
 
-			EnterCriticalSection(&MANAGER->mCS_clientAccess);
-			pClient->isAFK = false;
-			pClient->playerState.dat.isAlive = 1;
-			LeaveCriticalSection(&MANAGER->mCS_clientAccess);
-
+			EnterCriticalSection(&MANAGER->mCS_clientToEditAccess);
 			MANAGER->mClientsToEdit.push({ pClient, from });
+			LeaveCriticalSection(&MANAGER->mCS_clientToEditAccess);
 		}
 	}
 	else // new user
@@ -86,7 +83,9 @@ int ThreadReceiveClients::HandleClient(sockaddr_in from, LoginAskPack p)
 		pClient->name = msg;
 		pClient->addr = from;
 
+		EnterCriticalSection(&MANAGER->mCS_clientToAddAccess);
 		MANAGER->mClientsToAdd.push(pClient);
+		LeaveCriticalSection(&MANAGER->mCS_clientToAddAccess);
 	}
 
 	return finalState;

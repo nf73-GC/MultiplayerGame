@@ -3,19 +3,17 @@
 #include "../Reseau/Pack.h"
 #include "../Timer.h"
 
-#define MAX_PLAYERS 64
+#define MAX_PLAYERS 16
 
 class HealthBar;
 
 struct PlayerDataToSend
 {
-	uint32_t ownerID;
 	XMFLOAT3 pos;
 	XMFLOAT3 rot;
 	uint8_t hp;
 
 	uint8_t isAlive;
-
 	uint16_t killCount;
 
 	char username[USERNAME_MAX_SIZE];
@@ -53,6 +51,11 @@ struct PlayerState
 
 struct PlayerGamePack : Pack
 {
+	uint16_t fullPackID;
+	uint16_t fragmentIndex;
+	uint16_t fragmentCount;
+	uint32_t serverTick;
+
 	uint16_t count;
 	PlayerDataToSend playerData[MAX_PLAYERS];
 };

@@ -47,7 +47,8 @@ public:
 
 	//Handle Packs
 	void HandlePacks();
-	void HandlePlayerGamePack(char* buffer);
+	void HandlePlayerGameFragmentPacks(char* buffer);
+	void HandlePlayerGamePack();
 	void HandleBallGameFragmentPacks(char* buffer);
 	void HandleBallGamePack();
 
@@ -88,6 +89,9 @@ private:
 	//Fragmentation packs Testing
 	std::vector<BallGameFragmentPack> mBallFragments;
 	std::vector<bool> mBallFragmentsReceived;
+
+	std::vector<PlayerGamePack> mPlayerFragments;
+	std::vector<bool> mPlayerFragmentsReceived;
 public:
 	//Datas
 	bool mIsRunning = true;

@@ -1,7 +1,7 @@
 #pragma once
 #include <iostream>
 #define MSG_MAX_SIZE 128
-#define USERNAME_MAX_SIZE 32
+#define USERNAME_MAX_SIZE 16
 
 static inline uint16_t currentPackID = 0;
 
@@ -24,7 +24,7 @@ enum class PackType : uint8_t
 	SC_PING_PACK,
 	SC_LOGIN_ANSWER_PACK,
 	SC_BALLGAME_FRAGMENTS_PACK,
-	SC_PLAYERGAME_PACK,
+	SC_PLAYERGAME_FRAGMENT_PACK,
 	SC_EVENT_MESSAGE_PACK,
 
 	Count,

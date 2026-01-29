@@ -34,7 +34,7 @@ private:
 	float mPlayerSpeedMultiplier = PLAYER_SPEED_MULTIPLIER;
 	float mBallRadius = BALL_RADIUS;
 	float mBallSpeed = BALL_SPEED;
-	float mBallLifeTime = 10.f;
+	float mBallLifeTime = BALL_LIFETIME;
 	int mBallDamage = BALL_DAMAGE;
 	float mPlayerSpeed = PLAYER_SPEED;
 	float mPlayerReloadSpeed = PLAYER_RELOAD_SPEED;
@@ -55,6 +55,9 @@ public:
 	std::vector<int> mRandomNumbers;
 
 	//CS
+	CRITICAL_SECTION mCS_clientToAddAccess;
+	CRITICAL_SECTION mCS_clientToEditAccess;
+	CRITICAL_SECTION mCS_clientToRemoveAccess;
 	CRITICAL_SECTION mCS_clientAccess;
 	CRITICAL_SECTION mCS_Pack_ID;
 	CRITICAL_SECTION mCS_AddPacksToClientQueue;
@@ -93,7 +96,7 @@ public:
 
 	//Send Packs
 	void SendClientPacks();
-	char* MakePlayerDataPack();
+	std::vector<char*> MakePlayerDataPack();
 	std::vector<char*> MakeBallDataPacks();
 	char* MakePingPack();
 	char* MakeEventMessagePack();
