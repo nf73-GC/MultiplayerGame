@@ -167,7 +167,7 @@ std::string App::GetInputName()
 		std::getline(std::cin, name);
 	}
 
-	name.substr(0, 31);
+	name.substr(0, USERNAME_MAX_SIZE - 1);
 
 	return name;
 }
@@ -178,6 +178,8 @@ void App::TryLogin()
 
 	while (APP.mIsLogged == false && APP.mIsRunning)
 	{
+		ConfigSocket();
+
 		if (tryCount > tryAmount)
 		{
 			tryCount = 0;
@@ -188,7 +190,6 @@ void App::TryLogin()
 			std::cout << "Welcome ! Please enter your username (max " << USERNAME_MAX_SIZE << " chars) : \n";
 		}
 
-		ConfigSocket();
 		sockaddr_in addr = mpSock->GetSockAddr();
 
 		std::string name = GetInputName();
@@ -230,7 +231,7 @@ void App::TryLogin()
 
 				if (pAnswer->status == VALID_LOGIN)
 				{
-					mUsername = name;
+					mUsername = std::string(p.message);
 					mIsLogged = true;
 					mTimeSinceLastPing.Init(MAX_WAITING_TIME);
 					InitializClientDatas();
