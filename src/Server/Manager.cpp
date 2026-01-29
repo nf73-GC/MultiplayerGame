@@ -452,22 +452,20 @@ void Manager::HandleCollisions()
 						{
 							killerClient->playerState.dat.killCount++;
 
-							killerHp += KILL_HP_REWARD;
-
 							if (mHealthMode == true)
 							{
 								killerHp = PLAYER_MAX_HP;
 							}
 							else
 							{
-								if (mOneShotMode == true)
-									break;
-
-								killerHp += KILL_HP_REWARD;
-
-								if (killerHp > PLAYER_MAX_HP)
+								if (mOneShotMode == false)
 								{
-									killerHp = PLAYER_MAX_HP;
+									killerHp += KILL_HP_REWARD;
+
+									if (killerHp > PLAYER_MAX_HP)
+									{
+										killerHp = PLAYER_MAX_HP;
+									}
 								}
 							}
 							break;

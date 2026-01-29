@@ -53,7 +53,7 @@ void App::OnStart()
 	mpFont_Event->Create(15, CPU_WHITE, "ok");
 
 	mpFont_Kills = new cpu_font();
-	mpFont_Kills->Create(20, CPU_RED, "ok");
+	mpFont_Kills->Create(14, CPU_RED, "ok");
 
 	XMFLOAT3 color1 = { 0, 0, 0.1f };
 	XMFLOAT3 color2 = { 0.05f, 0, 0.1f };
@@ -183,7 +183,7 @@ void App::TryLogin()
 		if (tryCount > tryAmount)
 		{
 			tryCount = 0;
-			std::cerr << "Retry Login : \n";
+			std::cerr << "Enter your username again : \n";
 		}
 		else
 		{
@@ -361,9 +361,11 @@ void App::DrawTexts()
 		return;
 
 	Player* me = it->second;
+
 	std::string text = "Kills\n" + std::to_string(me->GetKillCount());
 
-	CPU.GetDevice()->DrawText(mpFont_Kills, text.c_str(), 60, 10, 1);
+	CPU.GetDevice()->DrawText(mpFont_Event, mUsername.c_str(), 60, 7, 1);
+	CPU.GetDevice()->DrawText(mpFont_Kills, text.c_str(), 60, 25, 1);
 
 	struct Entry
 	{
