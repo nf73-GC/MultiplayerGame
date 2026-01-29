@@ -57,12 +57,9 @@ int ThreadReceiveClients::HandleClient(sockaddr_in from, LoginAskPack p)
 		{
 			finalState = STEAL_AN_AFK_SESSION;
 
-			EnterCriticalSection(&MANAGER->mCS_clientAccess);
-			pClient->isAFK = false;
-			pClient->playerState.dat.isAlive = 1;
-			LeaveCriticalSection(&MANAGER->mCS_clientAccess);
-
+			EnterCriticalSection(&MANAGER->mCS_clientToEditAccess);
 			MANAGER->mClientsToEdit.push({ pClient, from });
+			LeaveCriticalSection(&MANAGER->mCS_clientToEditAccess);
 		}
 	}
 	else // new user
@@ -73,10 +70,15 @@ int ThreadReceiveClients::HandleClient(sockaddr_in from, LoginAskPack p)
 		{
 			Client* pCurrent = it->second;
 
-			if (from.sin_addr.s_addr == pCurrent->addr.sin_addr.s_addr)
+			if (from.sin_addr.s_addr == pCurrent->addr.sin_addr.s_addr && std::string(pCurrent->name) != std::string(msg)) // Same IP but not same Name
 			{
 				pCurrent->addr = sockaddr_in();
 				finalState = NEW_USER_WITH_EXISTING_NAME;
+
+				EnterCriticalSection(&MANAGER->mCS_clientToRemoveAccess);
+				MANAGER->mClientsToRemove.push(pCurrent);
+				LeaveCriticalSection(&MANAGER->mCS_clientToRemoveAccess);
+
 				break;
 			}
 		}
@@ -86,7 +88,9 @@ int ThreadReceiveClients::HandleClient(sockaddr_in from, LoginAskPack p)
 		pClient->name = msg;
 		pClient->addr = from;
 
+		EnterCriticalSection(&MANAGER->mCS_clientToAddAccess);
 		MANAGER->mClientsToAdd.push(pClient);
+		LeaveCriticalSection(&MANAGER->mCS_clientToAddAccess);
 	}
 
 	return finalState;
@@ -172,6 +176,11 @@ void ThreadReceiveClients::HandleClientPacks(char* buffer, sockaddr_in from)
 	if (pClient == nullptr)
 	{
 		std::cerr << "Error finding the client !\n";
+		return;
+	}
+
+	if (pClient->isAFK)
+	{
 		return;
 	}
 

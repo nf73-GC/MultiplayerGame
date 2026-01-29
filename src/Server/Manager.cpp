@@ -29,6 +29,39 @@ void Manager::CalculateDeltaTime()
 	mDT = std::min(delta.count(), 0.05f);
 }
 
+bool Manager::ConfigSocket()
+{
+#ifdef INPUT_IP
+	std::cin.clear();
+
+	std::string ip = "";
+	std::cout << "Set the IP to Bind : ";
+	std::cin >> ip;
+
+	if (!mSock.BindTo(ip.c_str(), HOST_PORT))
+	{
+		std::cout << "Erreur Server Bind !\n\n";
+		return false;
+	}
+	else
+	{
+		std::cout << "Socket Connected !\n";
+		return true;
+	}
+#else
+	if (!mSock.BindTo(HOST_IP, HOST_PORT))
+	{
+		std::cout << "Erreur Server Bind !\n\n";
+		return false;
+	}
+	else
+	{
+		std::cout << "Socket Connected !\n";
+		return true;
+	}
+#endif
+}
+
 //Get
 Manager* Manager::Get()
 {
@@ -84,19 +117,27 @@ void Manager::Run()
 	DeleteCriticalSection(&mCS_clientAccess);
 	DeleteCriticalSection(&mCS_Pack_ID);
 	DeleteCriticalSection(&mCS_AddPacksToClientQueue);
+
+	DeleteCriticalSection(&mCS_clientToAddAccess);
+	DeleteCriticalSection(&mCS_clientToEditAccess);
+	DeleteCriticalSection(&mCS_clientToRemoveAccess);
 }
 void Manager::Init()
 {
+	bool begin = false;
+
+	while (begin == false)
+	{
+		begin = ConfigSocket();
+	}
+
 	InitializeCriticalSection(&mCS_Pack_ID);
 	InitializeCriticalSection(&mCS_clientAccess);
 	InitializeCriticalSection(&mCS_AddPacksToClientQueue);
 
-	if (!mSock.BindTo(HOST_IP, HOST_PORT))
-	{
-		std::cout << "Erreur Server Bind" << std::endl;
-		mIsOpen = false;
-		return;
-	}
+	InitializeCriticalSection(&mCS_clientToAddAccess);
+	InitializeCriticalSection(&mCS_clientToEditAccess);
+	InitializeCriticalSection(&mCS_clientToRemoveAccess);
 
 	mpThreadReceiveClients = new ThreadReceiveClients;
 	mpThreadReceiveClients->InitThread(false);
@@ -111,12 +152,16 @@ void Manager::Init()
 void Manager::Update()
 {
 	AddNewClients();
+	EditClients();
+	RemoveClients();
+
 	HandleClientPacks();
 
 	mDisplayClientTimer.Update(mDT);
 	if (mDisplayClientTimer.IsTimeOut())
 	{
 		mDisplayClientTimer.ResetTime();
+		//DisplayClients();
 	}
 
 	//Ticks of Fixed DT
@@ -128,6 +173,8 @@ void Manager::Update()
 		ApplyInputs();
 		UpdateGame();
 		HandleCollisions();
+
+		mTick++;
 		SendClientPacks();
 	}
 
@@ -150,9 +197,6 @@ void Manager::Update()
 		HandleCurrentEvent(oldEvent);
 		mEventTimer.ResetTime();
 	}
-
-	EditClients();
-	RemoveClients();
 }
 void Manager::UpdateGame()
 {
@@ -175,6 +219,7 @@ void Manager::UpdateGame()
 		{
 			lastPingClientTimer.ResetTime();
 			pClient->isAFK = true;
+			playerState.dat.hp = 0;
 			playerState.dat.isAlive = 0;
 		}
 
@@ -212,6 +257,9 @@ void Manager::UpdateGame()
 			XMFLOAT3& pos2 = pClient2->playerState.dat.pos;
 
 			if (pClient == pClient2)
+				continue;
+
+			if (pClient2->isAFK)
 				continue;
 
 			Maths::RepulseSphereSphere(pos1, PLAYER_RADIUS, pos2, PLAYER_RADIUS);
@@ -367,46 +415,52 @@ void Manager::HandleCollisions()
 			}
 
 			XMFLOAT3& pos1 = pClient->playerState.dat.pos;
-			PlayerDataToSend& playerDataToSend = pClient->playerState.dat;
+			PlayerDataToSend& targetDatas = pClient->playerState.dat;
 
-			if (itBall->ownerID == playerDataToSend.ownerID)
+			if (itBall->ownerID == pClient->id)
 				continue;
 
 			//BALL COLLISIONS
 			if (Maths::IsCollisionSphereSphere(ballDat.pos, ballDat.radius, pos1, PLAYER_RADIUS))
 			{
-				destroyBall = true;
-				itBall = mBallStates.erase(itBall);
+				uint8_t& targetHp = targetDatas.hp;
+				targetHp = std::max(0, targetHp - mBallDamage);
 
-				playerDataToSend.hp = std::max(0, playerDataToSend.hp - mBallDamage);
-
-				if (playerDataToSend.hp <= 0)
+				if (targetHp <= 0)
 				{
-					playerDataToSend.isAlive = false;
+					targetDatas.isAlive = false;
 
 					for (auto& [name, killerClient] : mAllClients)
 					{
-						if (killerClient->playerState.dat.ownerID == itBall->ownerID)
+						if (killerClient->id == itBall->ownerID)
 						{
 							killerClient->playerState.dat.killCount++;
 
+							uint8_t& killerHp = killerClient->playerState.dat.hp;
+
+							killerHp += KILL_HP_REWARD;
+
 							if (mHealthMode == true)
 							{
-								killerClient->playerState.dat.hp = PLAYER_MAX_HP;
+								killerHp = PLAYER_MAX_HP;
 							}
 							else
 							{
-								killerClient->playerState.dat.hp += KILL_HP_REWARD;
+								killerHp += KILL_HP_REWARD;
 
-								if (killerClient->playerState.dat.hp > PLAYER_MAX_HP)
+								if (killerHp > PLAYER_MAX_HP)
 								{
-									killerClient->playerState.dat.hp = PLAYER_MAX_HP;
+									killerHp = PLAYER_MAX_HP;
 								}
 							}
+					
 							break;
 						}
 					}
 				}
+
+				destroyBall = true;
+				itBall = mBallStates.erase(itBall);
 			}
 		}
 
@@ -483,9 +537,11 @@ void Manager::SendClientPacks()
 		return;
 
 	char* pingBuffer = MakePingPack();
-	char* playersBuffer = MakePlayerDataPack();
+	std::vector<char*> playersBuffers = MakePlayerDataPack();
 	std::vector<char*> ballsBuffers = MakeBallDataPacks();
 	char* eventBuffer = MakeEventMessagePack();
+
+	int amount = 0;
 
 	for (auto it = localClients.begin(); it != localClients.end(); ++it)
 	{
@@ -494,48 +550,108 @@ void Manager::SendClientPacks()
 		if (pCurrent->isAFK)
 			continue;
 
+		amount++;
+
 		MANAGER->mSock.SendTo(pingBuffer, sizeof(PingPack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
-		MANAGER->mSock.SendTo(playersBuffer, sizeof(PlayerGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
 		MANAGER->mSock.SendTo(eventBuffer, sizeof(MessagePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
+
+		for (char* buffer : playersBuffers)
+		{
+			MANAGER->mSock.SendTo(buffer, sizeof(PlayerGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
+		}
 
 		for (char* buffer : ballsBuffers)
 		{
-			MANAGER->mSock.SendTo(buffer, sizeof(BallGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
-
-			delete buffer;
+			MANAGER->mSock.SendTo(buffer, sizeof(BallGameFragmentPack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
 		}
 	}
 
-	delete pingBuffer;
-	delete playersBuffer;
-}
-char* Manager::MakePlayerDataPack()
-{
-	EnterCriticalSection(&MANAGER->mCS_Pack_ID);
-	uint16_t id = GetNewPackID();
-	LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
-	const int packSize = sizeof(PlayerGamePack);
-	PlayerGamePack pgp;
-	pgp.Set(id, PackType::SC_PLAYERGAME_PACK, packSize);
+	for (char*& buffer : playersBuffers)
+	{
+		delete buffer;
+	}
 
+	for (char*& buffer : ballsBuffers)
+	{
+		delete buffer;
+	}
+
+	delete pingBuffer;
+	delete eventBuffer;
+}
+std::vector<char*> Manager::MakePlayerDataPack()
+{
 	EnterCriticalSection(&MANAGER->mCS_clientAccess);
 	auto& localClients = MANAGER->mAllClients;
 	LeaveCriticalSection(&MANAGER->mCS_clientAccess);
-
-	int dataAmount = localClients.size();
-	pgp.count = dataAmount;
-	size_t index = 0;
-
+	std::vector<Client*> clients = {};
 	for (auto& [name, client] : localClients)
 	{
-		pgp.playerData[index] = client->playerState.dat;
-		index++;
+		clients.push_back(client);
 	}
 
-	char* buffer = new char[packSize];
-	memcpy(buffer, &pgp, packSize);
+	std::vector<char*> buffers = {};
 
-	return buffer;
+	int dataAmount = localClients.size();
+	if (dataAmount <= 0)
+		return buffers;
+
+	int fullPacks = dataAmount / MAX_PLAYERS;
+	int rest = dataAmount % MAX_PLAYERS;
+
+	EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+	uint16_t fullPackID = GetNewPackID();
+	LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+	for (size_t packIndex = 0; packIndex < fullPacks; packIndex++)
+	{
+		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+		uint16_t id = GetNewPackID();
+		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+		const int packSize = sizeof(PlayerGamePack);
+		PlayerGamePack pgp;
+		pgp.Set(id, PackType::SC_PLAYERGAME_FRAGMENT_PACK, packSize);
+		pgp.SetFragment(fullPackID, packIndex, fullPacks + (rest > 0 ? 1 : 0), mTick);
+		pgp.count = MAX_PLAYERS;
+
+		size_t index = 0;
+
+		for (int i = 0; i < MAX_PLAYERS; ++i)
+		{
+			pgp.playerData[i] = clients[packIndex * MAX_PLAYERS + i]->playerState.dat;
+		}
+
+		char* buffer = new char[packSize];
+		memcpy(buffer, &pgp, packSize);
+
+		buffers.push_back(buffer);
+	}
+
+	if (rest > 0)
+	{
+		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+		uint16_t id = GetNewPackID();
+		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+		const int packSize = sizeof(PlayerGamePack);
+		PlayerGamePack pgp;
+		pgp.Set(id, PackType::SC_PLAYERGAME_FRAGMENT_PACK, packSize);
+		pgp.SetFragment(fullPackID, fullPacks, fullPacks + 1, mTick);
+		pgp.count = rest;
+
+		int startIndex = fullPacks * MAX_PLAYERS;
+		for (int i = 0; i < rest; ++i)
+		{
+			pgp.playerData[i] = clients[startIndex + i]->playerState.dat;
+		}
+
+		char* buffer = new char[packSize];
+		memcpy(buffer, &pgp, packSize);
+
+		buffers.push_back(buffer);
+	}
+
+	return buffers;
 }
 std::vector<char*> Manager::MakeBallDataPacks()
 {
@@ -546,28 +662,28 @@ std::vector<char*> Manager::MakeBallDataPacks()
 	if (dataAmount <= 0)
 		return buffers;
 
-	int packToMake = (int)((float)dataAmount / (float)MAX_BALLS) + 1;
+	int fullPacks = dataAmount / MAX_BALLS;
+	int rest = dataAmount % MAX_BALLS;
 
-	for (size_t amount = 0; amount < packToMake; amount++)
+	EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+	uint16_t fullPackID = GetNewPackID();
+	LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+	for (size_t packIndex = 0; packIndex < fullPacks; packIndex++)
 	{
 		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
 		uint16_t id = GetNewPackID();
 		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
 
-		const int packSize = sizeof(BallGamePack);
-		BallGamePack bgp;
-		bgp.Set(id, PackType::SC_BALL_PACK, packSize);
+		const int packSize = sizeof(BallGameFragmentPack);
+		BallGameFragmentPack bgp;
+		bgp.Set(id, PackType::SC_BALLGAME_FRAGMENTS_PACK, packSize);
+		bgp.SetFragment(fullPackID, packIndex, fullPacks + (rest > 0 ? 1 : 0), mTick);
+		bgp.count = MAX_BALLS;
 
-
-		bgp.count = dataAmount;
-
-		const int amountToReach = (amount + 1) * MAX_BALLS;
-
-		int datIndex = 0;
-		for (size_t i = amount * MAX_BALLS; i < dataAmount /*TODO*/; i++)
+		for (int i = 0; i < MAX_BALLS; ++i)
 		{
-			bgp.ballData[datIndex] = MANAGER->mBallStates[i].dat;
-			datIndex++;
+			bgp.ballData[i] = MANAGER->mBallStates[packIndex * MAX_BALLS + i].dat;
 		}
 
 		char* buffer = new char[packSize];
@@ -575,7 +691,32 @@ std::vector<char*> Manager::MakeBallDataPacks()
 
 		buffers.push_back(buffer);
 	}
-	
+
+	if (rest > 0)
+	{
+		EnterCriticalSection(&MANAGER->mCS_Pack_ID);
+		uint16_t id = GetNewPackID();
+		LeaveCriticalSection(&MANAGER->mCS_Pack_ID);
+
+		const int packSize = sizeof(BallGameFragmentPack);
+		BallGameFragmentPack bgp;
+		bgp.Set(id, PackType::SC_BALLGAME_FRAGMENTS_PACK, packSize);
+		bgp.SetFragment(fullPackID, fullPacks, fullPacks + 1, mTick);
+		bgp.count = rest;
+
+		int startIndex = fullPacks * MAX_BALLS;
+		for (int i = 0; i < rest; ++i)
+		{
+			bgp.ballData[i] =
+				MANAGER->mBallStates[startIndex + i].dat;
+		}
+
+		char* buffer = new char[packSize];
+		memcpy(buffer, &bgp, packSize);
+
+		buffers.push_back(buffer);
+	}
+
 	return buffers;
 }
 char* Manager::MakePingPack()
@@ -611,10 +752,15 @@ char* Manager::MakeEventMessagePack()
 //Client Handler
 void Manager::AddNewClients()
 {
-	while (mClientsToAdd.empty() == false)
+	EnterCriticalSection(&mCS_clientToAddAccess);
+	auto localClientsToAdd = mClientsToAdd;
+	mClientsToAdd = {};
+	LeaveCriticalSection(&mCS_clientToAddAccess);
+
+	while (localClientsToAdd.empty() == false)
 	{
-		Client* pClient = mClientsToAdd.front();
-		mClientsToAdd.pop();
+		Client* pClient = localClientsToAdd.front();
+		localClientsToAdd.pop();
 
 		if (pClient == nullptr)
 			continue;
@@ -630,7 +776,6 @@ void Manager::AddNewClients()
 			GetDefaultPlayerStateConfig(playerState);
 
 			playerState.dat.SetUsername(name);
-			playerState.dat.ownerID = pClient->id;
 			playerState.reloadTimer.Init(mPlayerReloadSpeed, true);
 			playerState.respawnTime.Init(PLAYER_RESPAWN_TIME, true, true);
 			playerState.dat.killCount = 0;
@@ -638,31 +783,51 @@ void Manager::AddNewClients()
 			pClient->playerState = playerState;
 		}
 	}
-
 }
 void Manager::EditClients()
 {
-	while (mClientsToEdit.empty() == false)
-	{
-		Client* pClient = mClientsToEdit.front().first;
-		sockaddr_in newAddr = mClientsToEdit.front().second;
+	EnterCriticalSection(&mCS_clientToEditAccess);
+	auto localClientsToEdit = mClientsToEdit;
+	mClientsToEdit = {};
+	LeaveCriticalSection(&mCS_clientToEditAccess);
 
-		mClientsToEdit.pop();
+	while (localClientsToEdit.empty() == false)
+	{
+		Client* pClient = localClientsToEdit.front().first;
+		sockaddr_in newAddr = localClientsToEdit.front().second;
+
+		localClientsToEdit.pop();
 
 		auto it = mAllClients.find(pClient->name);
 
 		if (it != mAllClients.end())
 		{
-			it->second->addr = newAddr;
+			Client* pClientToEdit = it->second;
+
+			for (size_t i = 0; i < (int)PackType::Count; i++)
+			{
+				pClientToEdit->lastPackIDSeen[i] = 0;
+			}
+			
+			pClientToEdit->lastPingTimer.ResetTime();
+			pClientToEdit->isAFK = false;
+			pClientToEdit->addr = newAddr;
+
+			GetDefaultPlayerStateConfig(it->second->playerState);
 		}
 	}
 }
 void Manager::RemoveClients()
 {
-	while (mClientsToRemove.empty() == false)
+	EnterCriticalSection(&mCS_clientToRemoveAccess);
+	auto localClientsToRemove = mClientsToRemove;
+	mClientsToRemove = {};
+	LeaveCriticalSection(&mCS_clientToRemoveAccess);
+
+	while (localClientsToRemove.empty() == false)
 	{
-		Client* pClient = mClientsToRemove.front();
-		mClientsToRemove.pop();
+		Client* pClient = localClientsToRemove.front();
+		localClientsToRemove.pop();
 
 		if (pClient == nullptr)
 			continue;
@@ -697,7 +862,7 @@ void Manager::DisplayClients()
 		if (c->isAFK)
 			status = "Deconnected";
 
-		std::cout << "[" << c->id << "] " << c->name << " | Status : " << status << std::endl;
+		std::cout << "[" << c->id << "] " << c->name << " | Status : " << status << " | ip : " << c->addr.sin_addr.s_addr << " | port : " << c->addr.sin_port << std::endl;
 	}
 
 	std::cout << "\n\n\n";
@@ -712,11 +877,12 @@ void Manager::CreateBall(const XMFLOAT3& pos, int clientID, XMFLOAT3 dir, float 
 	BallDataToSend& b = ballState.dat;
 	b.pos = pos;
 	b.radius = mBallRadius;
+	b.lifeTime = mBallLifeTime;
 
 	static uint32_t newBallID = -1;
 	b.id = newBallID++;
 
-	ballState.lifeTime.Init(BALL_LIFETIME, true);
+	ballState.lifeTime.Init(mBallLifeTime, true);
 	mBallStates.push_back(ballState);
 }
 void Manager::UpdatePlayersReloadSpeed()
@@ -730,7 +896,6 @@ void Manager::UpdatePlayersReloadSpeed()
 void Manager::ManageEvent()
 {
 	int rdm = GenerateNumber();
-	std::cout << rdm << std::endl;
 
 	switch (rdm)
 	{
@@ -873,8 +1038,6 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 			mBallDamage = BALL_DAMAGE * 2.f;
 		}
 	}
-
-	std::cout << mCurrentEvent << std::endl;
 }
 int Manager::GenerateNumber()
 {

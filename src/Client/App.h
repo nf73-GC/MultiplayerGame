@@ -30,9 +30,10 @@ public:
 	static void MyPixelShader(cpu_ps_io& io);
 
 	//Login
+	bool ConfigSocket();
 	void LoginState();
 	std::string GetInputName();
-	void TryLogin(sockaddr_in addr);
+	void TryLogin();
 
 	//Game Logic
 	void MainLoopState();
@@ -40,10 +41,17 @@ public:
 	void CalculateMouseDirection();
 	void HandleEntities();
 
+	//UI
+	void DrawTexts();
+	void DrawMap();
+
 	//Handle Packs
 	void HandlePacks();
-	void HandlePlayerGamePack(char* buffer);
-	void HandleBallGamePack(char* buffer);
+	void HandlePlayerGameFragmentPacks(char* buffer);
+	void HandlePlayerGamePack();
+	void HandleBallGameFragmentPacks(char* buffer);
+	void HandleBallGamePack();
+
 	void HandleEventMessagePack(char* buffer);
 
 	//Send Packs
@@ -74,6 +82,16 @@ private:
 	std::unordered_map<std::string, Player*> mPlayers;
 	std::unordered_map<uint32_t, Ball*> mBalls;	
 
+	//Minimap
+	XMFLOAT2 myCurrentPos = { 0, 0 };
+	int mMapPixelsScale = 60;
+
+	//Fragmentation packs Testing
+	std::vector<BallGameFragmentPack> mBallFragments;
+	std::vector<bool> mBallFragmentsReceived;
+
+	std::vector<PlayerGamePack> mPlayerFragments;
+	std::vector<bool> mPlayerFragmentsReceived;
 public:
 	//Datas
 	bool mIsRunning = true;

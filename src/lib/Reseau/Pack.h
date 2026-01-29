@@ -1,7 +1,7 @@
 #pragma once
 #include <iostream>
 #define MSG_MAX_SIZE 128
-#define USERNAME_MAX_SIZE 32
+#define USERNAME_MAX_SIZE 16
 
 static inline uint16_t currentPackID = 0;
 
@@ -23,14 +23,14 @@ enum class PackType : uint8_t
 	//Server To Client
 	SC_PING_PACK,
 	SC_LOGIN_ANSWER_PACK,
-	SC_BALL_PACK,
-	SC_PLAYERGAME_PACK,
+	SC_BALLGAME_FRAGMENTS_PACK,
+	SC_PLAYERGAME_FRAGMENT_PACK,
 	SC_EVENT_MESSAGE_PACK,
 
 	Count,
 };
 
-struct Pack // + 5 octets
+struct Pack // + 6 octets
 {
 	uint16_t id;
 	PackType header;
@@ -48,6 +48,22 @@ struct Pack // + 5 octets
 		id = _id;
 		header = _header;
 		size = _size;
+	}
+};
+
+struct FragmentPack : Pack
+{
+	uint16_t fullPackID;
+	uint16_t fragmentIndex;
+	uint16_t fragmentCount;
+	uint32_t serverTick;
+
+	void SetFragment(uint16_t _fullPackID, uint16_t _fragIndex, uint16_t fragsCount, uint16_t _serverTick)
+	{
+		fullPackID = _fullPackID;
+		fragmentIndex = _fragIndex;
+		fragmentCount = fragsCount;
+		serverTick = _serverTick;
 	}
 };
 

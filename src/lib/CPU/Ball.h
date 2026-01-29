@@ -3,14 +3,14 @@
 #include "../Reseau/Pack.h"
 #include "Timer.h"
 
-#define MAX_BALLS 45
+#define MAX_BALLS 32
 
-struct BallDataToSend // 16 octets
+struct BallDataToSend
 {
-	XMFLOAT3 pos; // 12o
+	XMFLOAT3 pos;
 	uint32_t id;
-
-	float radius; // 4o
+	float radius;
+	float lifeTime;
 };
 
 struct BallState
@@ -20,10 +20,10 @@ struct BallState
 	float speed;
 
 	Timer lifeTime;
-	uint32_t ownerID;
+	uint8_t ownerID;
 };
 
-struct BallGamePack : Pack
+struct BallGameFragmentPack : FragmentPack
 {
 	uint16_t count;
 	BallDataToSend ballData[MAX_BALLS];
@@ -38,8 +38,9 @@ class Ball : public EntityWrapper
 	cpu_material mMat;
 	cpu_particle_emitter* m_pEmitter;
 
+	float mLifeTime = 0;
 public:
-	Ball(float radius, XMFLOAT3 color);
+	Ball(float radius, XMFLOAT3 color, float lifeTime = BALL_LIFETIME);
 	~Ball();
 
 	void Initialize() override;

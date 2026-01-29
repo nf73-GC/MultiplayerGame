@@ -16,12 +16,12 @@ class Arena
 
 public:
 	Arena();
+	~Arena();
 	void CreateWall(XMFLOAT3 offset, float length, bool horizontal);
 	void Wall_Up();
 	void Wall_Right();
 	void Wall_Left();
 	void Wall_Down();
 	void Obstacle();
-	void CreateBush(float radius);
 };
 

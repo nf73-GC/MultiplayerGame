@@ -20,6 +20,8 @@ Player::Player(float radius, XMFLOAT3 color) : EntityWrapper()
 Player::~Player()
 {
 	delete mHealthBar;
+	CPU.Release(m_pEmitter);
+	m_pEmitter = nullptr;
 }
 
 void Player::Initialize()

@@ -3,19 +3,17 @@
 #include "../Reseau/Pack.h"
 #include "../Timer.h"
 
-#define MAX_PLAYERS 64
+#define MAX_PLAYERS 16
 
 class HealthBar;
 
 struct PlayerDataToSend
 {
-	uint32_t ownerID;
 	XMFLOAT3 pos;
 	XMFLOAT3 rot;
 	uint8_t hp;
 
 	uint8_t isAlive;
-
 	uint16_t killCount;
 
 	char username[USERNAME_MAX_SIZE];
@@ -51,7 +49,7 @@ struct PlayerState
 	Timer respawnTime;
 };
 
-struct PlayerGamePack : Pack
+struct PlayerGamePack : FragmentPack
 {
 	uint16_t count;
 	PlayerDataToSend playerData[MAX_PLAYERS];
@@ -70,6 +68,7 @@ class Player : public EntityWrapper
 	XMFLOAT3 mColor;
 	cpu_particle_emitter* m_pEmitter = nullptr;
 	char username[USERNAME_MAX_SIZE];
+
 public:
 	Player() = default;
 	Player(float radius, XMFLOAT3 color);
