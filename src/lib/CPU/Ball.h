@@ -23,13 +23,8 @@ struct BallState
 	uint8_t ownerID;
 };
 
-struct BallGameFragmentPack : Pack
+struct BallGameFragmentPack : FragmentPack
 {
-	uint16_t fullPackID; 
-	uint16_t fragmentIndex;
-	uint16_t fragmentCount; 
-	uint32_t serverTick; 
-
 	uint16_t count;
 	BallDataToSend ballData[MAX_BALLS];
 };

@@ -575,12 +575,8 @@ std::vector<char*> Manager::MakePlayerDataPack()
 		const int packSize = sizeof(PlayerGamePack);
 		PlayerGamePack pgp;
 		pgp.Set(id, PackType::SC_PLAYERGAME_FRAGMENT_PACK, packSize);
-
+		pgp.SetFragment(fullPackID, packIndex, fullPacks + (rest > 0 ? 1 : 0), mTick);
 		pgp.count = MAX_PLAYERS;
-		pgp.fragmentIndex = packIndex;
-		pgp.fragmentCount = fullPacks + (rest > 0 ? 1 : 0);;
-		pgp.serverTick = mTick;
-		pgp.fullPackID = fullPackID;
 
 		size_t index = 0;
 
@@ -604,12 +600,8 @@ std::vector<char*> Manager::MakePlayerDataPack()
 		const int packSize = sizeof(PlayerGamePack);
 		PlayerGamePack pgp;
 		pgp.Set(id, PackType::SC_PLAYERGAME_FRAGMENT_PACK, packSize);
-
+		pgp.SetFragment(fullPackID, fullPacks, fullPacks + 1, mTick);
 		pgp.count = rest;
-		pgp.fragmentIndex = fullPacks;
-		pgp.fragmentCount = fullPacks + 1;
-		pgp.serverTick = mTick;
-		pgp.fullPackID = fullPackID;
 
 		int startIndex = fullPacks * MAX_PLAYERS;
 		for (int i = 0; i < rest; ++i)
@@ -650,12 +642,8 @@ std::vector<char*> Manager::MakeBallDataPacks()
 		const int packSize = sizeof(BallGameFragmentPack);
 		BallGameFragmentPack bgp;
 		bgp.Set(id, PackType::SC_BALLGAME_FRAGMENTS_PACK, packSize);
+		bgp.SetFragment(fullPackID, packIndex, fullPacks + (rest > 0 ? 1 : 0), mTick);
 		bgp.count = MAX_BALLS;
-
-		bgp.fragmentIndex = packIndex;
-		bgp.fragmentCount = fullPacks + (rest > 0 ? 1 : 0);
-		bgp.serverTick = mTick;
-		bgp.fullPackID = fullPackID;
 
 		for (int i = 0; i < MAX_BALLS; ++i)
 		{
@@ -677,12 +665,8 @@ std::vector<char*> Manager::MakeBallDataPacks()
 		const int packSize = sizeof(BallGameFragmentPack);
 		BallGameFragmentPack bgp;
 		bgp.Set(id, PackType::SC_BALLGAME_FRAGMENTS_PACK, packSize);
+		bgp.SetFragment(fullPackID, fullPacks, fullPacks + 1, mTick);
 		bgp.count = rest;
-
-		bgp.fragmentIndex = fullPacks;
-		bgp.fragmentCount = fullPacks + 1;
-		bgp.serverTick = mTick;
-		bgp.fullPackID = fullPackID;
 
 		int startIndex = fullPacks * MAX_BALLS;
 		for (int i = 0; i < rest; ++i)

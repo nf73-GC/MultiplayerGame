@@ -30,7 +30,7 @@ enum class PackType : uint8_t
 	Count,
 };
 
-struct Pack // + 5 octets
+struct Pack // + 6 octets
 {
 	uint16_t id;
 	PackType header;
@@ -48,6 +48,22 @@ struct Pack // + 5 octets
 		id = _id;
 		header = _header;
 		size = _size;
+	}
+};
+
+struct FragmentPack : Pack
+{
+	uint16_t fullPackID;
+	uint16_t fragmentIndex;
+	uint16_t fragmentCount;
+	uint32_t serverTick;
+
+	void SetFragment(uint16_t _fullPackID, uint16_t _fragIndex, uint16_t fragsCount, uint16_t _serverTick)
+	{
+		fullPackID = _fullPackID;
+		fragmentIndex = _fragIndex;
+		fragmentCount = fragsCount;
+		serverTick = _serverTick;
 	}
 };
 

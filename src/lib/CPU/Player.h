@@ -3,7 +3,7 @@
 #include "../Reseau/Pack.h"
 #include "../Timer.h"
 
-#define MAX_PLAYERS 16
+#define MAX_PLAYERS 1
 
 class HealthBar;
 
@@ -49,13 +49,8 @@ struct PlayerState
 	Timer respawnTime;
 };
 
-struct PlayerGamePack : Pack
+struct PlayerGamePack : FragmentPack
 {
-	uint16_t fullPackID;
-	uint16_t fragmentIndex;
-	uint16_t fragmentCount;
-	uint32_t serverTick;
-
 	uint16_t count;
 	PlayerDataToSend playerData[MAX_PLAYERS];
 };
