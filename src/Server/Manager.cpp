@@ -386,7 +386,7 @@ void Manager::HandleCollisions()
 						{
 							killerClient->playerState.dat.killCount++;
 
-							if (mHealthMode) 
+							if (mHealthMode == true)
 							{
 								killerClient->playerState.dat.hp = PLAYER_MAX_HP;
 							}
@@ -833,5 +833,5 @@ int Manager::GenerateNumber()
 	auto it = mRandomNumbers.begin() + rdm;
 	mRandomNumbers.erase(it);
 
-	return value;
+	return 6;
 }
