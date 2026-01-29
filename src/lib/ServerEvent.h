@@ -12,4 +12,7 @@ namespace ServerEvent
 	inline std::string SPINNING_MODE = "Spinning Mode";
 	inline std::string DRUNK_MODE = "Drunk Mode";
 	inline std::string HEALTH_MODE = "Health Mode";
+	inline std::string SPEEDY_GONZALES_MODE = "Speedy Gonzales Mode";
+	inline std::string ONE_SHOT_MODE = "One Shot Mode";
+	inline std::string CHAOS_MODE = "Chaos Mode";
 }

@@ -35,6 +35,7 @@ private:
 	int mBallDamage = BALL_DAMAGE;
 	float mPlayerSpeed = PLAYER_SPEED;
 	float mPlayerReloadSpeed = PLAYER_RELOAD_SPEED;
+	float mPlayerHp = PLAYER_MAX_HP;
 
 	bool mSpinningMode = false;
 	float mSpinningSpeed = 10.f;

@@ -399,7 +399,6 @@ void Manager::HandleCollisions()
 									killerClient->playerState.dat.hp = PLAYER_MAX_HP;
 								}
 							}
-
 							break;
 						}
 					}
@@ -747,6 +746,15 @@ void Manager::ManageEvent()
 		break;
 	case 6:
 		mCurrentEvent = ServerEvent::HEALTH_MODE;
+		break;
+	case 7:
+		mCurrentEvent = ServerEvent::SPEEDY_GONZALES_MODE;
+		break;
+	case 8:
+		mCurrentEvent = ServerEvent::ONE_SHOT_MODE;
+		break;
+	case 9:
+		mCurrentEvent = ServerEvent::CHAOS_MODE;
 	}
 }
 void Manager::HandleCurrentEvent(std::string oldEvent)
@@ -781,6 +789,19 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		{
 			mHealthMode = false;
 		}
+		else if (oldEvent == ServerEvent::SPEEDY_GONZALES_MODE)
+		{
+			mPlayerSpeed = PLAYER_SPEED;
+			mBallSpeed = BALL_SPEED;
+		}
+		else if (oldEvent == ServerEvent::ONE_SHOT_MODE)
+		{
+			mPlayerHp = PLAYER_MAX_HP;
+		}
+		else if (oldEvent == ServerEvent::CHAOS_MODE)
+		{
+			//mHealthMode = false;
+		}
 	}
 	else
 	{
@@ -812,6 +833,19 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		{
 			mHealthMode = true;
 		}
+		else if (mCurrentEvent == ServerEvent::SPEEDY_GONZALES_MODE)
+		{
+			mPlayerSpeed = PLAYER_SPEED * 4.f;
+			mBallSpeed = BALL_SPEED * 4.f;
+		}
+		else if (mCurrentEvent == ServerEvent::ONE_SHOT_MODE)
+		{
+			mPlayerHp = PLAYER_MAX_HP * 0.1f;
+		}
+		else if (mCurrentEvent == ServerEvent::CHAOS_MODE)
+		{
+
+		}
 	}
 
 	std::cout << mCurrentEvent << std::endl;
@@ -833,5 +867,5 @@ int Manager::GenerateNumber()
 	auto it = mRandomNumbers.begin() + rdm;
 	mRandomNumbers.erase(it);
 
-	return 6;
+	return value;
 }
