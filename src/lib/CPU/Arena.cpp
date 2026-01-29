@@ -9,7 +9,6 @@ Arena::Arena()
 	Wall_Left();
 	Wall_Right();
 	Wall_Up();
-	Obstacle();
 }
 
 Arena::~Arena()

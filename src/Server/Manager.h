@@ -42,8 +42,9 @@ private:
 
 	float mPoisonMode;
 	bool mSpinningMode = false;
-	float mSpinningSpeed = 10.f;
+	float mSpinningSpeed = 15.f;
 	bool mDrunkMode = false;
+	bool mOneShotMode = false;
 	bool mHealthMode = false;
 public:
 	bool mIsOpen = true;

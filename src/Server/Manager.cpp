@@ -240,12 +240,6 @@ void Manager::UpdateGame()
 		//GAME LOGIC
 		XMFLOAT3& pos1 = playerState.dat.pos;
 		Maths::LockSphereInsideCube(pos1, PLAYER_RADIUS, { 0, 0, 0 }, ARENA_SCALE);
-		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS, { 0, ARENA_SCALE.y * 0.15f, 0 }, { ARENA_SCALE.x * 0.125f, OBSTACLE_THICKNESS * 0.5f, 0 });
-		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ 0, -ARENA_SCALE.y * 0.15f, 0 },{ ARENA_SCALE.x * 0.125f, OBSTACLE_THICKNESS * 0.5f, 0 });
-		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ ARENA_SCALE.x * 0.125f, ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
-		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ -ARENA_SCALE.x * 0.125f, ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
-		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ ARENA_SCALE.x * 0.125f, -ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
-		Maths::LockSphereOutsideRectangle(pos1, PLAYER_RADIUS,{ -ARENA_SCALE.x * 0.125f, -ARENA_SCALE.y * 0.1f, 0 },{ OBSTACLE_THICKNESS * 0.5f, ARENA_SCALE.y * 0.05f, 0 });
 
 		playerState.reloadTimer.Update(FIXED_DT);
 
@@ -259,7 +253,7 @@ void Manager::UpdateGame()
 			if (pClient == pClient2)
 				continue;
 
-			if (pClient2->isAFK)
+			if (pClient2->isAFK || pClient2->playerState.dat.isAlive == false)
 				continue;
 
 			Maths::RepulseSphereSphere(pos1, PLAYER_RADIUS, pos2, PLAYER_RADIUS);
@@ -339,13 +333,13 @@ void Manager::ApplyInputs()
 					if (boost == 1)
 						CreateBall(playerPos, client->id, forward, mBallSpeed * speedBoost);
 				}
+
+				if (mPoisonMode == true)
+					playerState.dat.hp -= 10;
+
 				if (playerState.dat.hp <= 0)
 				{
 					playerState.dat.isAlive = 0;
-				}
-				if (mPoisonMode == true)
-				{
-					playerState.dat.hp -= 10;
 				}
 			}
 		}
@@ -435,6 +429,9 @@ void Manager::HandleCollisions()
 						if (killerClient->id == itBall->ownerID)
 						{
 							killerClient->playerState.dat.killCount++;
+
+							if (mOneShotMode == true)
+								break;
 
 							uint8_t& killerHp = killerClient->playerState.dat.hp;
 
@@ -953,6 +950,8 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		else if (oldEvent == ServerEvent::SPINNING_MODE)
 		{
 			mSpinningMode = false;
+			mPlayerReloadSpeed = PLAYER_RELOAD_SPEED;
+			UpdatePlayersReloadSpeed();
 		}
 		else if (oldEvent == ServerEvent::DRUNK_MODE)
 		{
@@ -969,6 +968,7 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (oldEvent == ServerEvent::ONE_SHOT_MODE)
 		{
+			mOneShotMode = false;
 			mPlayerMaxHp = PLAYER_MAX_HP;
 			for (auto& [name, client] : mAllClients)
 			{
@@ -1006,6 +1006,8 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		else if (mCurrentEvent == ServerEvent::SPINNING_MODE)
 		{
 			mSpinningMode = true;
+			mPlayerReloadSpeed = PLAYER_RELOAD_SPEED * 0.25f;
+			UpdatePlayersReloadSpeed();
 		}
 		else if (mCurrentEvent == ServerEvent::DRUNK_MODE)
 		{
@@ -1022,6 +1024,7 @@ void Manager::HandleCurrentEvent(std::string oldEvent)
 		}
 		else if (mCurrentEvent == ServerEvent::ONE_SHOT_MODE)
 		{
+			mOneShotMode = true;
 			mPlayerMaxHp = 10;
 			for (auto& [name, client] : mAllClients)
 			{
@@ -1056,5 +1059,5 @@ int Manager::GenerateNumber()
 	auto it = mRandomNumbers.begin() + rdm;
 	mRandomNumbers.erase(it);
 
-	return 8;
+	return value;
 }
