@@ -152,13 +152,16 @@ void Manager::Init()
 void Manager::Update()
 {
 	AddNewClients();
+	EditClients();
+	RemoveClients();
+
 	HandleClientPacks();
 
 	mDisplayClientTimer.Update(mDT);
 	if (mDisplayClientTimer.IsTimeOut())
 	{
 		mDisplayClientTimer.ResetTime();
-		DisplayClients();
+		//DisplayClients();
 	}
 
 	//Ticks of Fixed DT
@@ -194,9 +197,6 @@ void Manager::Update()
 		HandleCurrentEvent(oldEvent);
 		mEventTimer.ResetTime();
 	}
-
-	EditClients();
-	RemoveClients();
 }
 void Manager::UpdateGame()
 {
@@ -519,12 +519,16 @@ void Manager::SendClientPacks()
 	std::vector<char*> ballsBuffers = MakeBallDataPacks();
 	char* eventBuffer = MakeEventMessagePack();
 
+	int amount = 0;
+
 	for (auto it = localClients.begin(); it != localClients.end(); ++it)
 	{
 		Client* pCurrent = it->second;
 
 		if (pCurrent->isAFK)
 			continue;
+
+		amount++;
 
 		MANAGER->mSock.SendTo(pingBuffer, sizeof(PingPack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
 		MANAGER->mSock.SendTo(eventBuffer, sizeof(MessagePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
@@ -776,8 +780,16 @@ void Manager::EditClients()
 
 		if (it != mAllClients.end())
 		{
-			it->second->isAFK = false;
-			it->second->addr = newAddr;
+			Client* pClientToEdit = it->second;
+
+			for (size_t i = 0; i < (int)PackType::Count; i++)
+			{
+				pClientToEdit->lastPackIDSeen[i] = 0;
+			}
+			
+			pClientToEdit->lastPingTimer.ResetTime();
+			pClientToEdit->isAFK = false;
+			pClientToEdit->addr = newAddr;
 
 			GetDefaultPlayerStateConfig(it->second->playerState);
 		}
@@ -828,7 +840,7 @@ void Manager::DisplayClients()
 		if (c->isAFK)
 			status = "Deconnected";
 
-		std::cout << "[" << c->id << "] " << c->name << " | Status : " << status << std::endl;
+		std::cout << "[" << c->id << "] " << c->name << " | Status : " << status << " | ip : " << c->addr.sin_addr.s_addr << " | port : " << c->addr.sin_port << std::endl;
 	}
 
 	std::cout << "\n\n\n";

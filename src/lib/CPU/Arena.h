@@ -23,6 +23,5 @@ public:
 	void Wall_Left();
 	void Wall_Down();
 	void Obstacle();
-	void CreateBush(float radius);
 };
 

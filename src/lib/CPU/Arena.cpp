@@ -10,7 +10,6 @@ Arena::Arena()
 	Wall_Right();
 	Wall_Up();
 	Obstacle();
-	CreateBush(PLAYER_RADIUS * 2.f);
 }
 
 Arena::~Arena()
@@ -55,12 +54,4 @@ void Arena::Obstacle()
 	CreateWall({ -ARENA_SCALE.x * 0.125, ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
 	CreateWall({ ARENA_SCALE.x * 0.125, -ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
 	CreateWall({ -ARENA_SCALE.x * 0.125, -ARENA_SCALE.y * 0.1f, 0 }, ARENA_SCALE.y * 0.1f, false);
-}
-
-void Arena::CreateBush(float radius)
-{
-	Bush* pBush = new Bush(radius);
-	pBush->SetPosition(0,0,0);
-	pBush->SetRotation(0, XM_PI / 2.f, 0);
-	mBushs.push_back(pBush);
 }

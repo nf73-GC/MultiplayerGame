@@ -33,10 +33,10 @@ struct LoginAnswerPack : Pack
 	{
 		size_t size = txt.size();
 
-		if (size >= USERNAME_MAX_SIZE)
+		if (size >= MSG_MAX_SIZE)
 		{
 			std::cerr << "Too long message : it will be cut !\n";
-			size = USERNAME_MAX_SIZE - 1;
+			size = MSG_MAX_SIZE - 1;
 		}
 
 		memcpy(message, txt.c_str(), size);

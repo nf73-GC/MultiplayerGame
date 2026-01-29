@@ -155,7 +155,7 @@ void App::LoginState()
 	mpThreadGameplayMessages = new ThreadGameplayMessages;
 	mpThreadGameplayMessages->InitThread(false);
 
-	//ToggleConsole(false);
+	ToggleConsole(false);
 	ToggleWindow(true);
 }
 std::string App::GetInputName()

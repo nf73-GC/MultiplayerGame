@@ -3,7 +3,7 @@
 #include "../Reseau/Pack.h"
 #include "../Timer.h"
 
-#define MAX_PLAYERS 1
+#define MAX_PLAYERS 16
 
 class HealthBar;
 

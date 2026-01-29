@@ -70,10 +70,15 @@ int ThreadReceiveClients::HandleClient(sockaddr_in from, LoginAskPack p)
 		{
 			Client* pCurrent = it->second;
 
-			if (from.sin_addr.s_addr == pCurrent->addr.sin_addr.s_addr)
+			if (from.sin_addr.s_addr == pCurrent->addr.sin_addr.s_addr && std::string(pCurrent->name) != std::string(msg)) // Same IP but not same Name
 			{
 				pCurrent->addr = sockaddr_in();
 				finalState = NEW_USER_WITH_EXISTING_NAME;
+
+				EnterCriticalSection(&MANAGER->mCS_clientToRemoveAccess);
+				MANAGER->mClientsToRemove.push(pCurrent);
+				LeaveCriticalSection(&MANAGER->mCS_clientToRemoveAccess);
+
 				break;
 			}
 		}
@@ -171,6 +176,11 @@ void ThreadReceiveClients::HandleClientPacks(char* buffer, sockaddr_in from)
 	if (pClient == nullptr)
 	{
 		std::cerr << "Error finding the client !\n";
+		return;
+	}
+
+	if (pClient->isAFK)
+	{
 		return;
 	}
 
