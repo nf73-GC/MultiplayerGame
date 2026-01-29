@@ -68,6 +68,7 @@ class Player : public EntityWrapper
 	XMFLOAT3 mColor;
 	cpu_particle_emitter* m_pEmitter = nullptr;
 	char username[USERNAME_MAX_SIZE];
+
 public:
 	Player() = default;
 	Player(float radius, XMFLOAT3 color);

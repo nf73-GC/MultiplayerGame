@@ -219,6 +219,7 @@ void Manager::UpdateGame()
 		{
 			lastPingClientTimer.ResetTime();
 			pClient->isAFK = true;
+			playerState.dat.hp = 0;
 			playerState.dat.isAlive = 0;
 		}
 
@@ -249,6 +250,9 @@ void Manager::UpdateGame()
 			XMFLOAT3& pos2 = pClient2->playerState.dat.pos;
 
 			if (pClient == pClient2)
+				continue;
+
+			if (pClient2->isAFK)
 				continue;
 
 			Maths::RepulseSphereSphere(pos1, PLAYER_RADIUS, pos2, PLAYER_RADIUS);
@@ -408,9 +412,6 @@ void Manager::HandleCollisions()
 			//BALL COLLISIONS
 			if (Maths::IsCollisionSphereSphere(ballDat.pos, ballDat.radius, pos1, PLAYER_RADIUS))
 			{
-				destroyBall = true;
-				itBall = mBallStates.erase(itBall);
-
 				uint8_t& targetHp = targetDatas.hp;
 				targetHp = std::max(0, targetHp - mBallDamage);
 
@@ -435,6 +436,9 @@ void Manager::HandleCollisions()
 						}
 					}
 				}
+
+				destroyBall = true;
+				itBall = mBallStates.erase(itBall);
 			}
 		}
 
@@ -528,16 +532,22 @@ void Manager::SendClientPacks()
 		for (char* buffer : playersBuffers)
 		{
 			MANAGER->mSock.SendTo(buffer, sizeof(PlayerGamePack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
-
-			delete buffer;
 		}
 
 		for (char* buffer : ballsBuffers)
 		{
 			MANAGER->mSock.SendTo(buffer, sizeof(BallGameFragmentPack), (sockaddr*)&pCurrent->addr, sizeof(pCurrent->addr));
-
-			delete buffer;
 		}
+	}
+
+	for (char*& buffer : playersBuffers)
+	{
+		delete buffer;
+	}
+
+	for (char*& buffer : ballsBuffers)
+	{
+		delete buffer;
 	}
 
 	delete pingBuffer;
@@ -768,6 +778,8 @@ void Manager::EditClients()
 		{
 			it->second->isAFK = false;
 			it->second->addr = newAddr;
+
+			GetDefaultPlayerStateConfig(it->second->playerState);
 		}
 	}
 }
