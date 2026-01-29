@@ -84,6 +84,7 @@ private:
 
 	//Minimap
 	XMFLOAT2 myCurrentPos = { 0, 0 };
+	std::vector<XMFLOAT2> otherPos;
 	int mMapPixelsScale = 60;
 
 	//Fragmentation packs Testing

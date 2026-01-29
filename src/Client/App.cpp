@@ -410,7 +410,8 @@ void App::DrawMap()
 	auto pDevice = CPU.GetDevice();
 
 	XMFLOAT3 mapColor(1, 1, 1);
-	XMFLOAT3 playerColor(1, 0, 0);
+	XMFLOAT3 playerColor(0, 1, 0);
+	XMFLOAT3 otherColor(1, 0, 0);
 
 	if (ARENA_SCALE.y == 0)
 		return;
@@ -432,15 +433,30 @@ void App::DrawMap()
 		dim = { (float)mMapPixelsScale * ratio, (float)mMapPixelsScale };
 	}
 
+	pDevice->DrawRectangle(pos.x, pos.y, dim.x, dim.y, mapColor);
+
+	for (XMFLOAT2& pos : otherPos)
+	{
+		float nx = (myCurrentPos.x + ARENA_SCALE.x * 0.5f) / ARENA_SCALE.x;
+		float ny = (myCurrentPos.y + ARENA_SCALE.y * 0.5f) / ARENA_SCALE.y;
+
+		float minimapX = pos.x + nx * dim.x;
+		float minimapY = pos.y + (1 - ny) * dim.y;
+
+		float otherSize = (float)mMapPixelsScale * 0.05f;
+
+		pDevice->DrawRectangle(minimapX - otherSize * 0.5f, minimapY - otherSize * 0.5f, otherSize, otherSize, otherColor);
+	}
+
+	otherPos.clear();
+
 	float nx = (myCurrentPos.x + ARENA_SCALE.x * 0.5f) / ARENA_SCALE.x;
 	float ny = (myCurrentPos.y + ARENA_SCALE.y * 0.5f) / ARENA_SCALE.y;
-
 	float minimapX = pos.x + nx * dim.x;
-	float minimapY = pos.y + (1- ny) * dim.y;
+	float minimapY = pos.y + (1 - ny) * dim.y;
 
 	float playerSize = (float)mMapPixelsScale * 0.05f;
 
-	pDevice->DrawRectangle(pos.x, pos.y, dim.x, dim.y, mapColor);
 	pDevice->DrawRectangle(minimapX - playerSize * 0.5f, minimapY - playerSize * 0.5f, playerSize, playerSize, playerColor);
 }
 
@@ -564,6 +580,10 @@ void App::HandlePlayerGamePack()
 			{
 				myCurrentPos = { pos.x, pos.y };
 				CameraFollow({ pos.x, pos.y, Z_ZOOM_OUT });
+			}
+			else
+			{
+				otherPos.push_back({ pos.x, pos.y });
 			}
 		}
 	}
