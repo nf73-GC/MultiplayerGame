@@ -28,6 +28,7 @@ struct LoginAnswerPack : Pack
 {
 	char message[MSG_MAX_SIZE];
 	uint8_t status; // if 0, the message isn't positive
+	uint16_t currentPackID;
 
 	void SetMessage(std::string txt)
 	{

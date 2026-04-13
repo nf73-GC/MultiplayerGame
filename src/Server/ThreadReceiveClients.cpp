@@ -155,7 +155,7 @@ void ThreadReceiveClients::HandleClientLogin(Pack* pPack, sockaddr_in from)
 	answer.Set(id, PackType::SC_LOGIN_ANSWER_PACK, packSize);
 	answer.SetMessage(message.c_str());
 	answer.status = valid;
-
+	answer.currentPackID = currentPackID;
 	char bufferAnswer[packSize];
 	memcpy(bufferAnswer, &answer, packSize);
 

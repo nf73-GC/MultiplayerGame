@@ -32,11 +32,6 @@ void App::OnStart()
 	InitializeCriticalSection(&mCS_Pack_ID);
 	InitializeCriticalSection(&mCS_SocketAccess);
 
-	for (size_t i = 0; i < (int)PackType::Count; i++)
-	{
-		mLastPackIDSeen[i] = 0;
-	}
-
 	mpFont_Score = new cpu_font();
 	mpFont_Score->Create(14, CPU_CYAN, "ok");
 
@@ -143,14 +138,13 @@ void App::LoginState()
 	mpSock = new UDPSocket();
 	LeaveCriticalSection(&mCS_SocketAccess);
 
-	DWORD time = 500;
+	DWORD time = 100;
 	int sizeTime = sizeof(int);
 	setsockopt(mpSock->GetSOCKET(), SOL_SOCKET, SO_RCVTIMEO, (char*)&time, sizeTime);
 
 	TryLogin();
 
-	DWORD endTime = -1;
-	setsockopt(mpSock->GetSOCKET(), SOL_SOCKET, SO_RCVTIMEO, (char*)&time, endTime);
+	setsockopt(mpSock->GetSOCKET(), SOL_SOCKET, SO_RCVTIMEO, (char*)&time, sizeof(DWORD));
 
 	mpThreadGameplayMessages = new ThreadGameplayMessages;
 	mpThreadGameplayMessages->InitThread(false);
@@ -231,11 +225,15 @@ void App::TryLogin()
 
 				if (pAnswer->status == VALID_LOGIN)
 				{
+					for (size_t i = 0; i < (int)PackType::Count; i++)
+					{
+						mLastPackIDSeen[i] = pAnswer->currentPackID;
+					}
+				
 					mUsername = std::string(p.message);
 					mIsLogged = true;
 					mTimeSinceLastPing.Init(MAX_WAITING_TIME);
 					InitializClientDatas();
-
 					break;
 				}
 			}
@@ -486,7 +484,8 @@ void App::HandlePacks()
 			break;
 
 		case PackType::SC_BALLGAME_FRAGMENTS_PACK:
-			HandleBallGameFragmentPacks(buffer);
+			if (IsPackMoreRecent(pPack->id, &mLastPackIDSeen[(int)PackType::SC_BALLGAME_FRAGMENTS_PACK]))
+				HandleBallGameFragmentPacks(buffer);
 			break;
 
 		case PackType::SC_EVENT_MESSAGE_PACK:

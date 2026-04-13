@@ -109,7 +109,7 @@ public:
 
 	//Packs
 	std::list<char*> mPacksQueue;
-	uint16_t mLastPackIDSeen[(int)PackType::Count];
+	uint16_t mLastPackIDSeen[(int)PackType::Count] = {};
 
 	//CS
 	CRITICAL_SECTION mCS_SocketAccess;
